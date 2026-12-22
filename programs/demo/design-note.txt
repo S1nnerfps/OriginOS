@@ -1,0 +1,1 @@
+Huginn dispatches local tasks from the terminal.

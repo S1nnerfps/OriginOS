@@ -1,0 +1,26 @@
+/.tools/
+/build/
+/.coordination.lock
+*.pyc
+__pycache__/
+
+# Keep the local coordination ledger and unpublished design notes on this machine.
+/AGENTS.md
+/TODO.md
+/docs/TASKS.json
+/docs/CONTINUATION*.md
+/OriginOS大纲.md
+
+# Local credentials, runtime captures and virtual disks
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+deepseek-api-key
+*.img
+*.qcow2
+*.log
+*.sock
+*.elf
+*.o

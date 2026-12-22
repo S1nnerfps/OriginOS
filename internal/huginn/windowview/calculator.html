@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+  <title>OriginOS Calculator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse at 52% 20%, var(--halo), transparent 68%), var(--desk);
+      font-family: var(--font);
+      color: var(--ink);
+    }
+    .theme-dark {
+      color-scheme: dark;
+      --desk: #0c1118;
+      --halo: #182c37;
+      --panel: #141e27;
+      --screen: #0c151d;
+      --ink: #edf5f7;
+      --muted: #adc0c9;
+      --edge: #394e5a;
+      --key: #23333e;
+      --key-hover: #314653;
+      --utility: #1b2b36;
+      --shadow: rgb(0 0 0 / 40%);
+    }
+    .theme-light {
+      color-scheme: light;
+      --desk: #eaf0ed;
+      --halo: #f8fffb;
+      --panel: #fdfdfa;
+      --screen: #e8efed;
+      --ink: #182c30;
+      --muted: #41575d;
+      --edge: #b5c7c7;
+      --key: #f0f4f2;
+      --key-hover: #dee9e5;
+      --utility: #e6eeea;
+      --shadow: rgb(25 55 52 / 18%);
+    }
+    .palette-mint { --accent: #9bdfc9; --on-accent: #0a352f; }
+    .palette-slate { --accent: #b8d2e9; --on-accent: #172b40; }
+    .palette-violet { --accent: #d8c5f4; --on-accent: #372252; }
+    .palette-amber { --accent: #f4cb89; --on-accent: #402a11; }
+    .font-inter { --font: Inter, "Segoe UI", system-ui, sans-serif; }
+    .font-system { --font: system-ui, sans-serif; }
+    .font-mono { --font: ui-monospace, Consolas, monospace; }
+    .font-serif { --font: Georgia, serif; }
+    .density-compact { --space: 18px; --gap: 8px; --key-height: 49px; }
+    .density-comfortable { --space: 24px; --gap: 10px; --key-height: 58px; }
+    .border-none { --stroke: 0px; }
+    .border-thin { --stroke: 1px; }
+    .border-strong { --stroke: 2px; }
+    .window {
+      width: min(100%, 410px);
+      padding: var(--space);
+      background: var(--panel);
+      border: var(--stroke) solid var(--edge);
+      border-radius: 24px;
+      box-shadow: 0 28px 80px var(--shadow);
+    }
+    h1 { margin: 0 0 16px; font-size: 1.06rem; font-weight: 650; letter-spacing: .015em; }
+    .screen {
+      border: var(--stroke) solid var(--edge);
+      border-radius: 16px;
+      padding: 12px 16px;
+      background: var(--screen);
+      text-align: right;
+      overflow-wrap: anywhere;
+      margin-bottom: 14px;
+    }
+    #calculation {
+      min-height: 1.15rem;
+      color: var(--muted);
+      font-size: .85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    #calculator-display {
+      display: block;
+      min-height: 1.25em;
+      font-size: clamp(1.5rem, 8vw, 2.45rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--gap);
+    }
+    button {
+      min-height: var(--key-height);
+      border: var(--stroke) solid var(--edge);
+      border-radius: 12px;
+      background: var(--key);
+      color: var(--ink);
+      font: 550 1.18rem var(--font);
+      cursor: pointer;
+    }
+    button:hover { background: var(--key-hover); }
+    button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    button:active { transform: translateY(1px); }
+    .wide { grid-column: span 2; }
+    .utility { background: var(--utility); font-size: 1rem; }
+    .operator { background: var(--utility); color: var(--ink); }
+    .equals { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+    .equals:hover { background: var(--accent); filter: brightness(.93); }
+    @media (max-width: 340px) { body { padding: 12px; } }
+  </style>
+</head>
+<body class="{{.Classes}}">
+  <main class="window" aria-labelledby="window-title">
+    <h1 id="window-title">Calculator</h1>
+    <div class="screen">
+      <div id="calculation" aria-hidden="true"></div>
+      <output id="calculator-display" aria-label="Calculator display" aria-live="polite" aria-atomic="true">0</output>
+    </div>
+    <div class="keys" aria-label="Calculator controls" role="group">
+      {{range .Keys}}<button type="button" id="key-{{.ID}}" class="{{.Kind}}{{if .Wide}} wide{{end}}" aria-label="{{.Name}}" data-action="{{.Action}}" data-value="{{.Value}}">{{.Label}}</button>
+      {{end}}
+    </div>
+  </main>
+  <script>
+    (() => {
+      const display = document.getElementById("calculator-display");
+      const calculation = document.getElementById("calculation");
+      const symbols = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+      let text = "0";
+      let left = null;
+      let operator = "";
+      let fresh = true;
+      let expression = "";
+
+      function compute() {
+        const right = Number(text);
+        expression = left + " " + symbols[operator] + " " + text + " =";
+        let result;
+        switch (operator) {
+          case "+": result = left + right; break;
+          case "-": result = left - right; break;
+          case "*": result = left * right; break;
+          case "/": result = left / right; break;
+        }
+        text = Number.isFinite(result) ? String(Number(result.toPrecision(12))) : "Error";
+        left = null;
+        operator = "";
+        fresh = true;
+      }
+
+      function press(action, value) {
+        if (action === "clear") {
+          left = null;
+          operator = "";
+          expression = "";
+          text = "0";
+          fresh = true;
+        } else if (action === "digit" || action === "decimal") {
+          if (fresh || text === "Error") text = "0";
+          fresh = false;
+          if (action === "digit" && text.length < 13) text = text === "0" ? value : text + value;
+          if (action === "decimal" && !text.includes(".")) text += ".";
+          if (!operator) expression = "";
+        } else if (action === "sign" && text !== "Error" && Number(text) !== 0) {
+          text = text.startsWith("-") ? text.slice(1) : "-" + text;
+          fresh = false;
+        } else if (action === "operator" && text !== "Error") {
+          if (operator && !fresh) compute();
+          if (text !== "Error") {
+            left = Number(text);
+            operator = value;
+            fresh = true;
+            expression = text + " " + symbols[value];
+          }
+        } else if (action === "equals" && operator && !fresh) {
+          compute();
+        }
+        display.value = text;
+        calculation.textContent = expression;
+      }
+
+      document.querySelectorAll("button[data-action]").forEach(button => {
+        button.addEventListener("click", () => press(button.dataset.action, button.dataset.value));
+      });
+      document.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+        const key = event.key;
+        if (/^[0-9]$/.test(key)) press("digit", key);
+        else if (key === ".") press("decimal");
+        else if (Object.hasOwn(symbols, key)) press("operator", key);
+        else if (key === "=" || (key === "Enter" && event.target.tagName !== "BUTTON")) press("equals");
+        else if (key === "Escape") press("clear");
+        else return;
+        event.preventDefault();
+      });
+    })();
+  </script>
+</body>
+</html>

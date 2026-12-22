@@ -1,0 +1,41 @@
+# OriginOS 当前实现状态
+
+更新于 2026-12-11。QEMU virt/RV64 单 hart 的 B0–B4 内核基线已完成。Huginn MVP 复用同一内核和用户 ABI，作为当前模板的默认交互入口。
+
+| 阶段 | 结果 | 证据/范围 |
+| --- | --- | --- |
+| B0 启动 | 完成 | 裸机ELF、M→S、一键构建与QEMU正常启动/关机 |
+| B1 内存 | 单核基线完成 | 真实DTB发现RAM/保留区，最大16MiB页池、引用计数与回收 |
+| B2 特权/虚存 | 单核基线完成 | Sv39、W^X、用户隔离/保护页、时钟抢占、UART/PLIC中断 |
+| B3 进程 | 完成 | 独立页表/内核栈、fork/exec/wait、sleep、阻塞管道、FD及故障隔离 |
+| B4 持久用户系统 | 完成 | S-mode VirtIO/OriginFS、文件/目录FD、磁盘ELF、U-mode init/sh、管道命令与断电重启持久性 |
+
+## 真实运行链路
+
+`kernel/main.go` 初始化内存/页表、定时器、UART 和磁盘，完成基础及文件自测后调用 `bootUserspace`。当磁盘存在 `/sbin/init` 时，以 PID 1 启动磁盘 init 并注册孤儿收养。当前模板的 init 直接 fork/exec `/bin/huginn`，等待并在会话退出后延迟重启。Huginn 只在用户输入 `$s debug shell` 时启动 `/bin/sh`，等待其退出再恢复 TTY 读取。没有 init 的测试盘或无磁盘时进入诊断监视器。
+
+Huginn 中的 `exit` 和 `$s exit` 走同一个关机确认。`$s restart session` 由 init 重启。手动在线启动可在浏览器中交付交互式数值窗口，并在本次启动内保留窗口引用。操作见 [手动体验](MANUAL_TEST.md)。
+
+`kernel/runprocess.go`运行常驻调度器。U-mode时钟抢占；S-mode串行且不抢占。进程从独立地址空间及带保护页的私有内核栈陷入，回收和exec提交在调度器栈完成。exec沿用同一个ELF校验器，失败保留旧映像、PID和FD。原内置`/elf/*`只为基础回归保留。
+
+文件系统使用现代 VirtIO 同步 DMA、事务日志、块缓存与有界 Volume。fork/dup 共享打开对象 offset，独立 open 各自维护 offset。exec 保留 FD，exit 关闭 FD。unlink 移除名字后保留已打开 inode，最后关闭回收。可写挂载在日志恢复后清理崩溃孤儿。TTY 原始输入条件睡眠，IRQ 接收，坏 copyout 不消费字节，Huginn 和调试 shell 各自处理行输入。
+
+## 当前验收证据
+
+- HUGINN030 用真正的 DeepSeek 执行四次请求，覆盖科学计算窗口、两条保留窗口及改名的追问、另一类数值转换窗口。QEMU 内关机可取消，显式会话重启有效，确认后退出码为 0，资源回到基线，`originfs.img` 哈希一致。报告为 `build/huginn-interactive-report.json`。
+
+- `.\origin.ps1 verify` 顺序执行构建、12 个宿主 Go 包、三组 C 用户程序 ASan/UBSan 测试、9 个协调测试、基础 smoke、DTB 保留区探针、文件/TTY 两次启动及完整用户系统两次启动。
+- `build/test-report.json`：19项检查通过，含连续三轮基础自测，QEMU退出0。
+- `build/kernel-files-report.json`：两次启动，真实用户FD/fork共享offset、短读/EOF、目录/截断、unlink-open、TTY及重启持久通过。
+- `build/kernel-accept.json` 记录两次实际 `run.sh` 启动。检查 Huginn 的真实文件更新、歧义、边界、截断、输入恢复、真实程序及退出状态和 init 重启。原有行编辑、argv、文件、8 轮 640 字节管道、坏 ELF、故障隔离和孤儿收养用例经显式调试入口执行。分别核对 Huginn 和调试 shell 的资源基线。第一轮强制断电，第二轮读回数据并正常关机。
+- 最终审计核对上述用户系统报告中的kernel/template SHA256与`build-info.json`及实际文件一致。串口证据见`kernel-accept-{0,1}.log`、`kernel-files-{0,1}.log`、`smoke.log`。
+
+宿主 C 测试覆盖 Huginn 解析、路径约束、文件短读和控制字节转义，以及调试 shell 和工具的原有用例。验收报告还记录镜像大小、采样页池用量、宿主负载和命令时延。
+
+## 有意保留的边界
+
+固定128MiB QEMU平台、单hart；页池最多4096页，不管理全部RAM或任意设备布局。每进程64物理页预算、16进程槽、8FD；4管道、32打开文件对象/128引用，单次用户IO最多64字节。ELF文件最多128KiB、用户映像最多32页，用户栈4KiB。
+
+无SMP、COW、mmap、网络、账户权限、signals或完整POSIX。shell最多四参数/每项63字节，一条双进程管道，只有绝对文件路径，无cwd/引号/重定向/变量/后台作业。关机和诊断调用没有账户授权。文件仅支持直接/单间接块及清零截断，append不是并发原子操作，文件系统不是全盘fsck。大盘极端碎片下事务预算可能返回NoSpace并回滚。
+
+Huginn 使用固定英语词表和同步单任务分派，云端生成返回 `ERGI`。MIT 后续实验已移出本期交付。使用与磁盘更新说明见 README、USERLAND.md、SYSCALLS.md 和 FILESYSTEM.md。
