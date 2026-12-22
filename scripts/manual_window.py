@@ -79,6 +79,8 @@ def run_action(window, request):
     action, values = request['action'], request['values']
     if not window or request['revision'] != window['revision']:
         raise ValueError('The draft changed. Try the current window.')
+    if 'clock' in window:
+        raise ValueError('A clock does not accept formula actions.')
     if type(action) is not int or not 0 <= action < len(window['actions']):
         raise ValueError('Invalid button.')
     fields = {field['id'] for field in (window['inputs'] or [])}

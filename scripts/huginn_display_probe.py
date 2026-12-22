@@ -230,6 +230,13 @@ def check_calculator(qmp, send, draft, report):
     expect(draft(b'$o draft a calculator window', request, invalid), b'DUMBR Invalid host proxy reply')
     expect(send(b'$s open draft\n', b'Calculator value: 0\n'), b'Calculator active (dark)')
     expect(send(b'q', PROMPT), b'/bin/display exited with status 0')
+    # Start with empty quotes, insert "cl", move before the l, then finish "calc2".
+    # Verify the stored name as well as the terminal echo.
+    edited = send(b'$s rename it to ""\x1b[Dcl\x1b[Da\x1b[Cc2\n', PROMPT)
+    expect(edited, b'Calculator draft renamed to "calc2".')
+    expect(send(b'$s open calc2\n', b'Calculator value: 0\n'), b'Calculator active (dark)')
+    expect(send(b'q', PROMPT), b'/bin/display exited with status 0')
+    report['edited_title'] = 'calc2'
     report['calculator'] = {'result': 15, 'plain_generation': True,
                             'themes': ['remembered light', 'explicit dark'],
                             'invalid_reply_rejected': True, 'focus_returned': True}

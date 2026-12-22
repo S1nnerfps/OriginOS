@@ -1,6 +1,6 @@
 # OriginOS 当前实现状态
 
-更新于 2026-12-11。QEMU virt/RV64 单 hart 的 B0–B4 内核基线已完成。Huginn MVP 复用同一内核和用户 ABI，作为当前模板的默认交互入口。
+更新于 2026-12-22。QEMU virt/RV64 单 hart 的 B0–B4 内核基线已完成。Huginn MVP 复用同一内核和用户 ABI，作为当前模板的默认交互入口。
 
 | 阶段 | 结果 | 证据/范围 |
 | --- | --- | --- |
@@ -16,11 +16,17 @@
 
 Huginn 中的 `exit` 和 `$s exit` 走同一个关机确认。`$s restart session` 由 init 重启。手动在线启动可在浏览器中交付交互式数值窗口，并在本次启动内保留窗口引用。操作见 [手动体验](MANUAL_TEST.md)。
 
+HUGINN031 已修复 Huginn 将左方向键判为非法转义的问题。命令与确认行支持左右移动、插入和退格。QEMU 显示探针验证了引号内编辑、按新名称打开窗口，用户系统验收另测行中粘贴及超长行后的恢复。详见 [行内编辑复现步骤](MANUAL_TEST.md#验证-huginn-行内编辑)。
+
 `kernel/runprocess.go`运行常驻调度器。U-mode时钟抢占；S-mode串行且不抢占。进程从独立地址空间及带保护页的私有内核栈陷入，回收和exec提交在调度器栈完成。exec沿用同一个ELF校验器，失败保留旧映像、PID和FD。原内置`/elf/*`只为基础回归保留。
 
 文件系统使用现代 VirtIO 同步 DMA、事务日志、块缓存与有界 Volume。fork/dup 共享打开对象 offset，独立 open 各自维护 offset。exec 保留 FD，exit 关闭 FD。unlink 移除名字后保留已打开 inode，最后关闭回收。可写挂载在日志恢复后清理崩溃孤儿。TTY 原始输入条件睡眠，IRQ 接收，坏 copyout 不消费字节，Huginn 和调试 shell 各自处理行输入。
 
 ## 当前验收证据
+
+- HUGINN035 已通过 `ORIGIN_CLOCK_NODE=node.exe bash scripts/verify.sh`。QEMU 验证首次无窗口时的拒绝、11 条未支持请求保留原窗、中文创建及追问。Edge 分别中断回执和窗口读取，后者暂停走时，恢复后客户机重新确认。异常窗口描述、同版本改公式及旧版本回退均未覆盖表单中的 `42`。见 `build/huginn035-verify.log`、`build/huginn-clock.json`、`build/huginn-clock.serial.log` 和[窗口实验](WINDOWS.md)。本轮未调用外部模型。
+- HUGINN034 将窗口发布和浏览器走时分开验证。客户机只提示 `published`。追问时，宿主核对当前版本最近 4 秒的连续走时回执，缺少证据时提示未确认。见 `build/huginn034-verify.log`。此前的真实 API 样本单列于[联机实验](DEEPSEEK_TEST.md)。
+- HUGINN032 在在线与离线代理中复用本地时钟。浏览器提供本地时间并每秒驱动表盘。未接入的实时请求在发布前提示并保留原窗口，纯数值表单仍由用户点击触发。`build/huginn-clock.json` 记录离线 QEMU 验收，启用 `ORIGIN_CLOCK_NODE` 时另测浏览器的实际走时、跨分钟、替换后停止及未知来源提示。见[实验及设计](WINDOWS.md)。
 
 - HUGINN030 用真正的 DeepSeek 执行四次请求，覆盖科学计算窗口、两条保留窗口及改名的追问、另一类数值转换窗口。QEMU 内关机可取消，显式会话重启有效，确认后退出码为 0，资源回到基线，`originfs.img` 哈希一致。报告为 `build/huginn-interactive-report.json`。
 
@@ -38,4 +44,4 @@ Huginn 中的 `exit` 和 `$s exit` 走同一个关机确认。`$s restart sessio
 
 无SMP、COW、mmap、网络、账户权限、signals或完整POSIX。shell最多四参数/每项63字节，一条双进程管道，只有绝对文件路径，无cwd/引号/重定向/变量/后台作业。关机和诊断调用没有账户授权。文件仅支持直接/单间接块及清零截断，append不是并发原子操作，文件系统不是全盘fsck。大盘极端碎片下事务预算可能返回NoSpace并回滚。
 
-Huginn 使用固定英语词表和同步单任务分派，云端生成返回 `ERGI`。MIT 后续实验已移出本期交付。使用与磁盘更新说明见 README、USERLAND.md、SYSCALLS.md 和 FILESYSTEM.md。
+Huginn 本地识别以英语词表为主，同步分派单个任务。无代理时云端生成返回 `ERGI`，`-OfflineProxy` 支持本地时钟和固定示例。在线代理可调用 DeepSeek。宿主代理也能识别部分中文时钟和实时能力请求。走时发生在宿主浏览器，尚未接入客户机时间源或通用事件订阅。MIT 后续实验已移出本期交付。

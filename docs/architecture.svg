@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="824" viewBox="0 0 1320 824" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">OriginOS 系统总体架构</title>
+  <desc id="desc">左侧为 QEMU 客户机。init 启动用户态 Huginn，后者通过系统调用使用 Go 内核。右侧为可选宿主服务。确认后的代理请求通过专用 VirtIO 控制台送到宿主，按需访问外部 DeepSeek API。浏览器显示生成的窗口。</desc>
+  <defs>
+    <style>
+      text { font: 20px "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #142e46 }
+      .heading { font-size: 34px; font-weight: 700 }
+      .group { font-size: 25px; font-weight: 700 }
+      .label { font-size: 22px; font-weight: 700 }
+      .detail { fill: #415870; font-size: 19px }
+      .teal { fill: #006957 }
+      .white { fill: #fff }
+      .light { fill: #daebf5 }
+      .link { stroke: #375e80; stroke-width: 3; fill: none; marker-end: url(#arrow) }
+      .channel { stroke: #087c69; stroke-width: 3; fill: none; marker-start: url(#both); marker-end: url(#both) }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" markerWidth="4" markerHeight="4" refX="9" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#375e80"/>
+    </marker>
+    <marker id="both" viewBox="0 0 10 10" markerWidth="4" markerHeight="4" refX="9" refY="5" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#087c69"/>
+    </marker>
+  </defs>
+  <rect width="1320" height="824" fill="#fff"/>
+  <path d="M32 25v36" stroke="#087c69" stroke-width="7"/>
+  <text x="52" y="55" class="heading">OriginOS 系统总体架构</text>
+  <text x="1290" y="52" class="detail" text-anchor="end">RISC-V 64 位　/　单 hart　/　128 MiB</text>
+
+  <!-- Guest user processes -->
+  <rect x="28" y="86" width="850" height="710" rx="16" fill="#edf3f9" stroke="#c1d2e2"/>
+  <text x="52" y="129" class="group">客户机　QEMU virt</text>
+  <text x="852" y="128" text-anchor="end" class="detail">用户态　U-mode</text>
+  <g text-anchor="middle">
+    <rect x="52" y="154" width="190" height="134" rx="10" fill="white" stroke="#b5cadb"/>
+    <text x="147" y="192" class="label">init</text>
+    <text x="147" y="227">PID 1</text>
+    <text x="147" y="262" class="detail">启动与重启会话</text>
+    <path class="link" d="M247 221h41"/>
+    <rect x="294" y="154" width="314" height="134" rx="10" fill="#d7f4eb" stroke="#087c69" stroke-width="2"/>
+    <text x="451" y="192" class="label teal">Huginn · 预测态入口</text>
+    <text x="451" y="227">$s 系统控制　$h 本机任务</text>
+    <text x="451" y="262" class="detail">$o 生成请求　·　代理授权</text>
+    <path class="link" d="M613 221h41"/>
+    <rect x="660" y="154" width="194" height="134" rx="10" fill="white" stroke="#b5cadb"/>
+    <text x="757" y="192" class="label">用户程序</text>
+    <text x="757" y="227">调试 Shell</text>
+    <text x="757" y="262" class="detail">命令与管道</text>
+  </g>
+  <path class="link" d="M425 294v52"/>
+  <path class="link" d="M477 346v-52"/>
+  <text x="403" y="327" text-anchor="end" class="detail">系统调用 · ecall</text>
+  <text x="499" y="327" class="detail">返回用户态 · sret</text>
+
+  <!-- Kernel and virtual devices -->
+  <rect x="52" y="352" width="802" height="272" rx="12" fill="#153751"/>
+  <text x="75" y="394" class="group white">OriginOS 内核</text>
+  <text x="830" y="394" text-anchor="end" class="light">Go / TinyGo　·　S-mode</text>
+  <path d="M75 415H830M75 509H830M326 432V590M575 432V590" fill="none" stroke="#41627a"/>
+  <g text-anchor="middle">
+    <text x="200" y="454" class="label white">进程调度</text>
+    <text x="200" y="487" class="detail light">时钟抢占 · fork / exec</text>
+    <text x="451" y="454" class="label white">内存与隔离</text>
+    <text x="451" y="487" class="detail light">物理页 · Sv39 页表</text>
+    <text x="702" y="454" class="label white">文件与持久化</text>
+    <text x="702" y="487" class="detail light">OriginFS · 事务日志</text>
+    <text x="200" y="550" class="label white">中断与陷入</text>
+    <text x="200" y="584" class="detail light">定时器 · 外部中断</text>
+    <text x="451" y="550" class="label white">进程间通信</text>
+    <text x="451" y="584" class="detail light">文件描述符 · 阻塞管道</text>
+    <text x="702" y="550" class="label white">设备与代理通道</text>
+    <text x="702" y="584" class="detail light">TTY · VirtIO · RAMFB</text>
+  </g>
+  <path class="link" d="M425 630v42"/>
+  <path class="link" d="M477 672v-42"/>
+  <text x="403" y="658" class="detail" text-anchor="end">设备读写</text>
+  <text x="499" y="658" class="detail">中断</text>
+  <rect x="52" y="678" width="802" height="96" rx="10" fill="white" stroke="#b5cadb"/>
+  <text x="75" y="716" class="label">虚拟硬件</text>
+  <text x="830" y="716" text-anchor="end" class="detail">启动汇编　M-mode → S-mode</text>
+  <text x="75" y="752">RV64 CPU　·　内存　·　UART / PLIC　·　VirtIO 块设备与控制台　·　帧缓冲</text>
+
+  <!-- Host-side window and model services -->
+  <rect x="939" y="86" width="353" height="538" rx="16" fill="#eaf7f3" stroke="#a9d8c9"/>
+  <text x="963" y="129" class="group teal">宿主机</text>
+  <text x="1268" y="128" text-anchor="end" class="detail">可选服务</text>
+  <g text-anchor="middle">
+    <rect x="961" y="154" width="309" height="134" rx="10" fill="white" stroke="#a9d8c9"/>
+    <text x="1116" y="192" class="label">浏览器画面页</text>
+    <text x="1116" y="227">数值表单 · 本地时钟</text>
+    <text x="1116" y="262" class="detail">显示服务 manual_services.py</text>
+    <path class="channel" d="M994 295v72"/>
+    <text x="1134" y="339" class="teal">窗口描述与走时回执</text>
+    <rect x="961" y="374" width="309" height="228" rx="10" fill="white" stroke="#087c69" stroke-width="2"/>
+    <text x="1116" y="415" class="label teal">Huginn 宿主代理</text>
+    <text x="1116" y="449" class="detail">cmd/huginn-online</text>
+    <path d="M982 469H1249" stroke="#bcdbd2"/>
+    <text x="1116" y="503">检查能力 · 校验回复</text>
+    <text x="1116" y="541">专用 VirtIO 控制台</text>
+    <text x="1116" y="575" class="detail">经 Unix 套接字收发请求</text>
+    <path class="channel" d="M861 541H954"/>
+    <path class="channel" d="M994 609v80" stroke-dasharray="7 5"/>
+    <text x="1134" y="661" class="teal">仅在线模式按需调用</text>
+    <rect x="939" y="696" width="353" height="100" rx="14" fill="#fff7e9" stroke="#d9ae64"/>
+    <text x="1116" y="737" class="label" style="fill:#81511a">DeepSeek API</text>
+    <text x="1116" y="773" class="detail">外部服务 · 规划与生成</text>
+  </g>
+</svg>

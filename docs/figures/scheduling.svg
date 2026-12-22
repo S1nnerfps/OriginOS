@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="816" viewBox="0 0 1200 816" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" lang="zh-CN"><title>进程调度、管道与循环等待</title>
+<defs>
+<marker id="a0" markerWidth="4" markerHeight="4" refX="9" refY="5" viewBox="0 0 10 10" orient="auto"><path fill="#153751" d="M0 0L10 5L0 10Z"/></marker>
+<marker id="a1" markerWidth="4" markerHeight="4" refX="9" refY="5" viewBox="0 0 10 10" orient="auto"><path fill="#006957" d="M0 0L10 5L0 10Z"/></marker>
+<marker id="a2" markerWidth="4" markerHeight="4" refX="9" refY="5" viewBox="0 0 10 10" orient="auto"><path fill="#ab421c" d="M0 0L10 5L0 10Z"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="white"/>
+<path d="M30 20V54" stroke="#087c69" stroke-width="7"/>
+<text x="50" y="48" text-anchor="start" font-size="31" fill="#153751" font-weight="700">进程调度、管道与循环等待</text>
+<text x="1170" y="46" text-anchor="end" font-size="20" fill="#153751" font-weight="400">OriginOS   /   RV64</text>
+<text x="30" y="100" text-anchor="start" font-size="24" fill="#153751" font-weight="700">01    单 hart 轮转调度</text>
+<rect x="42" y="146" width="260" height="82" rx="10" fill="#edf3f9" stroke="#b7cbdd"/>
+<text x="172" y="179" text-anchor="middle" font-size="23" fill="#153751" font-weight="700">就绪</text>
+<text x="172" y="212" text-anchor="middle" font-size="19" fill="#153751" font-weight="400">Runnable</text>
+<rect x="466" y="146" width="260" height="82" rx="10" fill="#e4f6f0" stroke="#8dcbb9"/>
+<text x="596" y="179" text-anchor="middle" font-size="23" fill="#006957" font-weight="700">运行</text>
+<text x="596" y="212" text-anchor="middle" font-size="19" fill="#006957" font-weight="400">Running</text>
+<rect x="896" y="146" width="260" height="82" rx="10" fill="#edf3f9" stroke="#b7cbdd"/>
+<text x="1026" y="179" text-anchor="middle" font-size="23" fill="#153751" font-weight="700">睡眠</text>
+<text x="1026" y="212" text-anchor="middle" font-size="19" fill="#153751" font-weight="400">Sleeping</text>
+<path d="M302 186H465" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<text x="384" y="168" text-anchor="middle" font-size="19" fill="#153751" font-weight="400">调度选中</text>
+<path d="M726 186H895" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<text x="811" y="168" text-anchor="middle" font-size="19" fill="#153751" font-weight="400">等待 I/O</text>
+<path d="M518 146V120H172V145" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<text x="342" y="111" text-anchor="middle" font-size="18" fill="#153751" font-weight="400">时钟抢占</text>
+<path d="M1026 228V280H172V229" stroke="#006957" stroke-width="3" fill="none" marker-end="url(#a1)"/>
+<text x="606" y="270" text-anchor="middle" font-size="19" fill="#006957" font-weight="400">读写或关闭唤醒等待者，重新检查条件</text>
+<text x="30" y="340" text-anchor="start" font-size="24" fill="#153751" font-weight="700">02    gen | check　先创建两端，再等待退出</text>
+<rect x="42" y="375" width="260" height="92" rx="10" fill="#e4f6f0" stroke="#8dcbb9"/>
+<text x="172" y="413" text-anchor="middle" font-size="23" fill="#006957" font-weight="700">gen 写端</text>
+<text x="172" y="446" text-anchor="middle" font-size="19" fill="#006957" font-weight="400">10 次 × 64 字节</text>
+<rect x="896" y="375" width="260" height="92" rx="10" fill="#e4f6f0" stroke="#8dcbb9"/>
+<text x="1026" y="413" text-anchor="middle" font-size="23" fill="#006957" font-weight="700">check 读端</text>
+<text x="1026" y="446" text-anchor="middle" font-size="19" fill="#006957" font-weight="400">校验 640 字节与 EOF</text>
+<path d="M302 421H455" stroke="#006957" stroke-width="3" fill="none" marker-end="url(#a1)"/>
+<path d="M737 421H895" stroke="#006957" stroke-width="3" fill="none" marker-end="url(#a1)"/>
+<text x="380" y="406" text-anchor="middle" font-size="18" fill="#006957" font-weight="400">满时睡眠</text>
+<text x="816" y="406" text-anchor="middle" font-size="18" fill="#006957" font-weight="400">空时等待</text>
+<rect x="466" y="398" width="62" height="46" rx="4" fill="#205577"/>
+<text x="497" y="428" text-anchor="middle" font-size="20" fill="white" font-weight="700">64</text>
+<rect x="532" y="398" width="62" height="46" rx="4" fill="#205577"/>
+<text x="563" y="428" text-anchor="middle" font-size="20" fill="white" font-weight="700">64</text>
+<rect x="598" y="398" width="62" height="46" rx="4" fill="#205577"/>
+<text x="629" y="428" text-anchor="middle" font-size="20" fill="white" font-weight="700">64</text>
+<rect x="664" y="398" width="62" height="46" rx="4" fill="#205577"/>
+<text x="695" y="428" text-anchor="middle" font-size="20" fill="white" font-weight="700">64</text>
+<text x="596" y="382" text-anchor="middle" font-size="19" fill="#153751" font-weight="400">管道容量 256 字节</text>
+<text x="600" y="513" text-anchor="middle" font-size="21" fill="#153751" font-weight="400">父进程关闭自己持有的两端。缓冲区读空且所有写端关闭后，读者才得到 EOF。</text>
+<text x="30" y="576" text-anchor="start" font-size="24" fill="#ab421c" font-weight="700">03    反例　父进程漏关写端，两个进程都在等</text>
+<rect x="42" y="615" width="300" height="94" rx="10" fill="#fff2e8" stroke="#e9b695"/>
+<text x="192" y="654" text-anchor="middle" font-size="23" fill="#ab421c" font-weight="700">Shell</text>
+<text x="192" y="687" text-anchor="middle" font-size="19" fill="#ab421c" font-weight="400">持有写端，调用 wait</text>
+<rect x="858" y="615" width="300" height="94" rx="10" fill="#fff2e8" stroke="#e9b695"/>
+<text x="1008" y="654" text-anchor="middle" font-size="23" fill="#ab421c" font-weight="700">check</text>
+<text x="1008" y="687" text-anchor="middle" font-size="19" fill="#ab421c" font-weight="400">读完数据，再读一次</text>
+<path d="M342 638H857" stroke="#ab421c" stroke-width="3" fill="none" marker-end="url(#a2)"/>
+<text x="600" y="626" text-anchor="middle" font-size="19" fill="#ab421c" font-weight="400">等待 check 退出</text>
+<path d="M858 696H343" stroke="#ab421c" stroke-width="3" fill="none" marker-end="url(#a2)"/>
+<text x="600" y="684" text-anchor="middle" font-size="19" fill="#ab421c" font-weight="400">等待 Shell 关闭最后一个写端</text>
+<text x="600" y="774" text-anchor="middle" font-size="22" fill="#ab421c" font-weight="700">此时 gen 已退出。增加时间片无法解除循环等待。</text>
+</svg>

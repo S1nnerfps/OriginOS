@@ -2,6 +2,14 @@
 
 本文定义实现方向和边界，不代表列出的组件已经全部完成。实际完成范围见 [STATUS.md](STATUS.md)，完整阶段验收条件见 `ROADMAP.md`。
 
+## 系统总体架构
+
+![OriginOS 系统总体架构](architecture.svg)
+
+图中上方从左到右表示程序的启动关系。PID 1 启动 Huginn，用户可按需进入调试 Shell。绿色双向箭头表示代理通信，虚线表示按需调用外部模型。宿主代理与浏览器均为可选组件，客户机可独立启动。
+
+启动和设备初始化见 [kernel/main.go](../kernel/main.go)，会话启动见 [programs/init.c](../programs/init.c)，代理通道两端见 [kernel/relay.go](../kernel/relay.go) 和 [cmd/huginn-online](../cmd/huginn-online/)。
+
 ## 平台与启动
 
 当前交付目标为RISC-V RV64、QEMU `virt`、128 MiB RAM、单hart；多hart按后续需求扩展。选择它是为了与 MIT xv6 的教学硬件模型衔接。[MIT 官方启动示例](https://pdos.csail.mit.edu/6.S081/2026/labs/util.html)使用 `qemu-system-riscv64 -machine virt`。此阶段不同时维护 x86、ARM、真机启动和图形桌面。

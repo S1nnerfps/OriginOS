@@ -49,7 +49,7 @@ def probe(session, report):
     report['exit_cancel'] = True
 
     reply = ask(session, b"write a science cal window, including exp and do f' for f(x)")
-    require(b'is ready in the OriginOS display browser page' in reply, f'no visual draft: {reply!r}')
+    require(b'published. Open the OriginOS display browser page' in reply, f'no visual draft: {reply!r}')
     spec = json.load(opener.open(url + 'draft.json', timeout=5))
     values = {item['id']: item['default'] for item in spec['inputs']}
     exp_button = next((i for i, a in enumerate(spec['actions']) if 'exp(' in a['formula']), None)
@@ -69,7 +69,7 @@ def probe(session, report):
     session.command(b'$s rename it to "Lab Calc"', HUGINN, b'Window draft renamed to "Lab Calc".')
     renamed = json.load(opener.open(url + 'draft.json', timeout=5))
     require(renamed == {**spec, 'title': 'Lab Calc'}, 'rename did not preserve the graphical draft')
-    session.command(b'$s open lab', HUGINN, b'Window "Lab Calc" is ready')
+    session.command(b'$s open lab', HUGINN, b'Window "Lab Calc" published')
     report['local_open_and_rename'] = True
 
     reply = ask(session, b'I need a such window')
@@ -83,7 +83,7 @@ def probe(session, report):
     report['followups'] = {'window_title': current['title'], 'location_actionable': True}
 
     reply = ask(session, b'Build a temperature conversion window for Celsius to Fahrenheit, with an editable Celsius field.')
-    require(b'is ready in the OriginOS display browser page' in reply, f'no converter window: {reply!r}')
+    require(b'published. Open the OriginOS display browser page' in reply, f'no converter window: {reply!r}')
     converter = json.load(opener.open(url + 'draft.json', timeout=5))
     require(len(converter['inputs']) == 1, f'unexpected converter inputs: {converter!r}')
     converted = request_window(opener, url, converter, 0, {converter['inputs'][0]['id']: '100'})

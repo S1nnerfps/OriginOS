@@ -206,7 +206,12 @@ def boot(round, disk, report, baseline=False):
             huginn('$s result saved','\nDUMBR No valid saved operation result.\n')
             huginn('$o a math calculator','ERGI Cloud generation is unavailable.')
             huginn('$othr generate a note','ERGI Cloud generation is unavailable.')
+            huginn('Huginn cursor insert and backspace', '\nOriginOS Huginn MVP release.\\x0A\n',
+                   raw=b'$h show the release noe\x1b[Dx\x7ft\n')
+            huginn('Huginn paste at cursor', '\nOriginOS Huginn MVP release.\\x0A\n',
+                   raw=b'$h show the note\x1b[D\x1b[D\x1b[D\x1b[D\x1b[200~release\r\n\x1b[201~\n')
             huginn('long Huginn line','command too long',raw=b'x'*270+b'\n')
+            huginn('Huginn edit after overflow', '$s/$seid status | debug shell', raw=b'hep\x1b[Dl\n')
             check_huginn_baseline('huginn_after_errors','$seid status',latency='seid.status')
         else:
             huginn('$s result','\nNo operation result in this session.\n')

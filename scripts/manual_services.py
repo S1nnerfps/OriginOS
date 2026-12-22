@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 import secrets
 import socket
-from socketserver import StreamRequestHandler, ThreadingUnixStreamServer
 import struct
 import sys
-from threading import Lock, Thread
+from threading import Lock
+import time
 import zlib
 
 from manual_window import run_action
@@ -30,6 +30,7 @@ PAGE = """<!doctype html>
   figure p { margin: 16px; }
   figure[hidden] { display: none; }
   code { color: #9bdfc9; overflow-wrap: anywhere; }
+  #window-warning { color: #ffdb91; border-left: 3px solid; padding-left: 12px; }
   #draft { background: #16222c; border: 1px solid #394e5a; border-radius: 8px;
            margin: 0 0 24px; padding: 20px; }
   #draft[data-theme=light] { color-scheme: light; background: #eaf0ed; color: #16222c; }
@@ -38,11 +39,37 @@ PAGE = """<!doctype html>
   #fields label { display: grid; gap: 4px; min-width: 12ch; flex: 1 1 18ch; }
   #draft input, #draft button { font: inherit; padding: 6px 10px; min-width: 0; }
   #draft output { display: block; min-height: 1.55em; font-variant-numeric: tabular-nums; }
+  #clock { --accent: #9bdfc9; --dial: #0c151e; text-align: center; }
+  [data-theme=light] #clock { --accent: #007557; --dial: #fbfdfc; }
+  #clock svg { display: block; width: min(100%, 280px); margin: auto; }
+  #clock time { display: block; font: 500 32px/1.5 ui-monospace, monospace; }
+  #clock small { color: var(--accent); }
+  #draft-title { overflow-wrap: anywhere; }
+  #draft[data-clock] :is(#actions, #fields, #result) { display: none; }
 </style>
 <main>
 <h1>OriginOS 画面</h1>
+<p id="window-warning" role="alert" hidden></p>
 <section id="draft" aria-labelledby="draft-title" hidden>
   <h2 id="draft-title"></h2>
+  <div id="clock" hidden>
+    <svg viewBox="-112 -112 224 224" aria-hidden="true">
+      <circle r="108" fill="var(--dial)" stroke="var(--accent)" stroke-width="1.5"/>
+      <g id="ticks" stroke="currentColor"></g>
+      <g fill="currentColor" text-anchor="middle" font-size="12" font-weight="600">
+        <text y="-73">12</text><text x="77" y="4">3</text>
+        <text y="81">6</text><text x="-77" y="4">9</text>
+      </g>
+      <g stroke-linecap="round" stroke="currentColor">
+        <line id="hour" y2="-50" stroke-width="6"/>
+        <line id="minute" y2="-70" stroke-width="4"/>
+        <line id="second" y1="16" y2="-86" stroke="var(--accent)" stroke-width="1.5"/>
+      </g>
+      <circle r="4" fill="var(--accent)"/>
+    </svg>
+    <time></time>
+    <small>浏览器本地时间 · 每秒更新</small>
+  </div>
   <div id="fields"></div>
   <div id="actions"></div>
   <output id="result" aria-live="polite"></output>
@@ -51,44 +78,11 @@ PAGE = """<!doctype html>
   <img id="screen" alt="OriginOS 客户机的实时帧缓冲" hidden>
   <p id="connection" role="status">正在连接 QEMU…</p>
 </figure>
-<p>在 OriginOS 终端提交 <code>$o</code> 请求。生成的浏览器窗口可直接点击。
+<p>在 OriginOS 终端提交 <code>$o</code> 请求。时钟使用浏览器本地时间，数值表单通过按钮计算。
 预置计算器由 <code>$s open it</code> 在客户机打开，按 <kbd>q</kbd> 返回终端。</p>
 </main>
 <script src="window.js" defer></script>
 </html>""".encode()
-
-
-def fixture_reply(request):
-    if isinstance(request, dict):
-        prompt = request.get('prompt')
-        if isinstance(prompt, str):
-            prompt = prompt.lower()
-            if request.get('mode') == 'othr' and (
-                prompt == 'draft a calculator window' or
-                prompt.startswith('explicit window style: ') and prompt.endswith('; draft a calculator window')
-            ):
-                return {'window': {'kind': 'calculator'}}
-            if request.get('mode') == 'hugr' and prompt == 'find the latest release note':
-                return {'plan': {'action': 'file.read', 'args': {'path': '/demo/release-note'}}}
-    return {'unsupported': True}
-
-
-class RelayHandler(StreamRequestHandler):
-    def handle(self):
-        while header := self.rfile.read(6):
-            if len(header) != 6:
-                return
-            version, kind, size = struct.unpack('!BBI', header)
-            if (version, kind) != (1, 1) or not 0 < size <= 1536:
-                return
-            request = self.rfile.read(size)
-            if len(request) != size:
-                return
-            try:
-                payload = json.dumps(fixture_reply(json.loads(request))).encode()
-            except (UnicodeError, ValueError):
-                return
-            self.wfile.write(struct.pack('!BBI', 1, 2, len(payload)) + payload)
 
 
 def qmp(stream, command, **arguments):
@@ -135,8 +129,43 @@ class Screen:
             return png(self.output.read_bytes())
 
 
+class ClockReceipts:
+    """Only a pair of consecutive, freshly rendered samples renews a revision."""
+
+    def __init__(self, draft_file):
+        self.draft_file = draft_file
+        self.previous = None
+        self.lock = Lock()
+
+    def record(self, sample):
+        if not isinstance(sample, dict) or set(sample) != {'revision', 'second'}:
+            raise ValueError('Invalid clock receipt.')
+        revision, second = sample['revision'], sample['second']
+        if type(revision) is not int or type(second) is not int or not 0 <= second < 60:
+            raise ValueError('Invalid clock reading.')
+        with self.lock:
+            draft = json.loads(self.draft_file.read_bytes())
+            if (not isinstance(draft, dict) or draft.get('revision') != revision or
+                    draft.get('clock') != {'source': 'browser-local', 'face': 'analog-digital', 'tick_ms': 1000}):
+                raise ValueError('Clock window changed.')
+            now = time.monotonic()
+            previous = self.previous
+            if previous and previous[:2] == (revision, second):
+                return False
+            self.previous = revision, second, now
+            if not (previous and previous[0] == revision and (second - previous[1]) % 60 == 1
+                    and 0.2 <= now - previous[2] <= 2.5):
+                return False
+            # This directory is session-private. Retain only revision and mtime.
+            pending = self.draft_file.with_suffix('.tick.tmp')
+            pending.write_text(str(revision), encoding='ascii')
+            pending.replace(self.draft_file.with_suffix('.json.tick'))
+            return True
+
+
 def browser_handler(base, screen, draft_file):
     javascript = Path(__file__).with_name('manual_window.js').read_bytes()
+    receipts = ClockReceipts(draft_file)
 
     def draft():
         try:
@@ -165,7 +194,7 @@ def browser_handler(base, screen, draft_file):
                 self.send(404, 'text/plain; charset=utf-8', b'Not found')
 
         def do_POST(self):
-            if self.path != base + 'calculate':
+            if self.path not in (base + 'calculate', base + 'tick'):
                 self.send(404, 'text/plain; charset=utf-8', b'Not found')
                 return
             try:
@@ -174,6 +203,10 @@ def browser_handler(base, screen, draft_file):
                     raise ValueError('Invalid button request.')
                 self.connection.settimeout(2)
                 request = json.loads(self.rfile.read(length))
+                if self.path == base + 'tick':
+                    confirmed = receipts.record(request)
+                    self.send(200 if confirmed else 202, 'application/json', b'{}')
+                    return
                 result = run_action(json.loads(draft()), request)
             except (OSError, ValueError) as error:
                 message = str(error) if type(error) is ValueError else 'Invalid button request.'
@@ -210,20 +243,5 @@ def serve_browser(directory, qmp_socket):
         browser.serve_forever()
 
 
-def main():
-    directory = Path(sys.argv[1])
-    qmp_socket, mode = sys.argv[2:]
-    if mode == 'online':
-        serve_browser(directory, qmp_socket)
-        return
-    with ThreadingUnixStreamServer(str(directory / 'relay.sock'), RelayHandler) as relay:
-        if not qmp_socket:
-            (directory / 'ready').touch()
-            relay.serve_forever()
-        else:
-            Thread(target=relay.serve_forever, daemon=True).start()
-            serve_browser(directory, qmp_socket)
-
-
 if __name__ == '__main__':
-    main()
+    serve_browser(Path(sys.argv[1]), sys.argv[2])

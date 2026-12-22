@@ -25,7 +25,7 @@ cleanup() {
         kill "$provider" 2>/dev/null || true
         wait "$provider" 2>/dev/null || true
     fi
-    rm -f -- "$temp/online" "$temp/relay.sock" "$temp/qmp.sock" "$temp/screen.ppm" "$temp/ready" "$temp/ready.tmp" "$temp/services.log" "$temp/window.json" "$temp/window.json.tmp"
+    rm -f -- "$temp/online" "$temp/relay.sock" "$temp/qmp.sock" "$temp/screen.ppm" "$temp/ready" "$temp/ready.tmp" "$temp/services.log" "$temp/provider.log" "$temp/window.json" "$temp"/window-*.tmp "$temp/window.json.tick" "$temp/window.tick.tmp"
     rmdir -- "$temp"
 }
 trap cleanup EXIT
@@ -52,13 +52,21 @@ if [[ "$mode" == online ]]; then
         echo "DeepSeek API key is required for the online session." >&2
         exit 1
     fi
-    go build -o "$temp/online" ./cmd/huginn-online
+    offline=false
     state="${XDG_STATE_HOME:-$HOME/.local/state}/originos"
     mkdir -p -m 700 -- "$state/online"
     audit=$(mktemp "$state/online/run.XXXXXX.jsonl")
+else
+    key=""
+    offline=true
+    audit="$temp/provider.log"
+fi
+if [[ "$mode" == offline || "$mode" == online ]]; then
+    go build -o "$temp/online" ./cmd/huginn-online
     ipv4="$5"
     if [[ "$ipv4" == - ]]; then ipv4=""; fi
-    DEEPSEEK_API_KEY="$key" "$temp/online" -socket "$ORIGIN_RELAY_SOCKET" -resolved-ipv4 "$ipv4" >"$audit" 2>&1 &
+    DEEPSEEK_API_KEY="$key" "$temp/online" -offline="$offline" \
+        -socket "$ORIGIN_RELAY_SOCKET" -resolved-ipv4 "$ipv4" >"$audit" 2>&1 &
     provider=$!
     unset key
     for _ in {1..100}; do
@@ -70,11 +78,12 @@ if [[ "$mode" == online ]]; then
         cat "$audit" >&2
         exit 1
     fi
-    printf 'DeepSeek online: deepseek-flash, at most 8 requests this boot. Usage: %s\n' "$audit"
-fi
-unset key
-if [[ "$mode" == offline || "$mode" == online ]]; then
-    python3 -B scripts/manual_services.py "$temp" "$ORIGIN_QMP_SOCKET" "$mode" >"$temp/services.log" 2>&1 &
+    if [[ "$mode" == online ]]; then
+        printf 'DeepSeek online: deepseek-flash, at most 8 requests this boot. Usage: %s\n' "$audit"
+    else
+        printf 'Offline relay: local clock and fixed examples only. No API requests.\n'
+    fi
+    python3 -B scripts/manual_services.py "$temp" "$ORIGIN_QMP_SOCKET" >"$temp/services.log" 2>&1 &
     services=$!
     for _ in {1..100}; do
         [[ -f "$temp/ready" ]] && break
@@ -85,8 +94,6 @@ if [[ "$mode" == offline || "$mode" == online ]]; then
         cat "$temp/services.log" >&2
         exit 1
     fi
-fi
-if [[ "$mode" == online || -n "$ORIGIN_QMP_SOCKET" ]]; then
     url=$(cat "$temp/ready")
     printf 'OriginOS display: %s\nUse this terminal for Huginn commands and the browser for generated window controls.\n' "$url"
     if [[ "$4" == 1 ]] && command -v explorer.exe >/dev/null; then

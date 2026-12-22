@@ -28,6 +28,8 @@ type sessionProvider struct {
 	client        *deepseek.Client
 	log           *json.Encoder
 	count         int
+	revision      int
+	offline       bool
 	draftPath     string
 	window        *generated.Window
 	currentWindow string
@@ -36,11 +38,24 @@ type sessionProvider struct {
 }
 
 func (p *sessionProvider) Reply(ctx context.Context, request huginn.CloudRequest) ([]byte, error) {
+	p.draftError = false
+	if request.Mode == huginn.Othr {
+		switch generated.Classify(request.Prompt) {
+		case generated.LocalClock:
+			return p.deliver(request, generated.NewClock())
+		case generated.UnsupportedLive:
+			return p.liveLimit(request), nil
+		case generated.InspectLive:
+			return p.describeLive(request), nil
+		}
+	}
+	if p.offline {
+		return p.fixture(request)
+	}
 	if p.count >= sessionLimit {
 		return nil, huginn.ErrQuota
 	}
 	p.count++
-	p.draftError = false
 	start := time.Now()
 	reply, usage, err := p.client.CompleteInteractive(ctx, request, deepseek.Conversation{
 		Recent: p.recent, Window: p.currentWindow,
@@ -70,15 +85,26 @@ func (p *sessionProvider) publish(window generated.Window) error {
 	if err != nil {
 		return err
 	}
-	pending := p.draftPath + ".tmp"
-	if err := os.WriteFile(pending, data, 0o600); err != nil {
+	pending, err := os.CreateTemp(filepath.Dir(p.draftPath), "window-*.tmp")
+	if err != nil {
 		return err
 	}
-	if err := os.Rename(pending, p.draftPath); err != nil {
+	defer os.Remove(pending.Name())
+	_, writeErr := pending.Write(data)
+	if err := pending.Close(); err != nil {
+		return err
+	}
+	if writeErr != nil {
+		return writeErr
+	}
+	if err := os.Rename(pending.Name(), p.draftPath); err != nil {
 		return err
 	}
 	p.window = &window
-	p.currentWindow = window.Title + " (visible in the OriginOS display browser page)"
+	p.currentWindow = window.Title + " (OriginOS display browser page; numeric form, manual buttons only, no live data)"
+	if window.Clock != nil {
+		p.currentWindow = window.Title + " (OriginOS display browser page; browser local time, analog and digital, configured for 1s ticks)"
+	}
 	return nil
 }
 
@@ -99,6 +125,20 @@ func (p *sessionProvider) recordReply(request huginn.CloudRequest, reply []byte)
 	if fields["web_window"] != nil || fields["renamed"] != nil {
 		return nil, huginn.ErrRejected
 	}
+	// Enforce capabilities before any publication, including preset/reuse replies.
+	switch generated.Classify(request.Prompt) {
+	case generated.LocalClock, generated.UnsupportedLive:
+		return p.liveLimit(request), nil
+	case generated.InspectLive:
+		return p.describeLive(request), nil
+	}
+	for _, key := range []string{"preview", "question"} {
+		var text string
+		if json.Unmarshal(fields[key], &text) == nil && generated.ClaimsLive(text) &&
+			(p.currentWindow != "" || strings.Contains(strings.ToLower(request.Prompt), "window")) {
+			return p.describeLive(request), nil
+		}
+	}
 	if raw, ok := fields["reuse_window"]; ok {
 		var reuse bool
 		if len(fields) != 1 || json.Unmarshal(raw, &reuse) != nil || !reuse {
@@ -106,6 +146,8 @@ func (p *sessionProvider) recordReply(request huginn.CloudRequest, reply []byte)
 		}
 		if p.currentWindow == "" {
 			reply = []byte(`{"question":"Which window should I make?"}`)
+		} else if p.window != nil && p.window.Clock != nil {
+			return p.describeLive(request), nil
 		} else {
 			reply, _ = json.Marshal(map[string]string{"preview": "Current window: " + p.currentWindow + "."})
 		}
@@ -116,15 +158,10 @@ func (p *sessionProvider) recordReply(request huginn.CloudRequest, reply []byte)
 		reply = []byte(`{"question":"The graphical draft did not meet the renderer's format. Try specifying the inputs and button actions."}`)
 	}
 	if window != nil {
-		window.Revision = p.count
-		window.Theme = draftTheme(request)
-		if err := p.publish(*window); err != nil {
-			return nil, err
+		if window.PromisesLive() {
+			return p.liveLimit(request), nil
 		}
-		reply, err = json.Marshal(map[string]string{"web_window": window.Title})
-		if err != nil {
-			return nil, err
-		}
+		return p.deliver(request, *window)
 	}
 	reply = huginn.CheckWindowPresetReply(request, reply)
 	var result struct {
@@ -138,16 +175,14 @@ func (p *sessionProvider) recordReply(request huginn.CloudRequest, reply []byte)
 	}
 	var summary string
 	switch {
-	case window != nil:
-		summary = p.currentWindow
 	case result.Window != nil:
-		p.currentWindow = "Calculator (built-in; open it with $s open it)"
 		if p.window != nil {
 			if err := os.Remove(p.draftPath); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return nil, err
 			}
 			p.window = nil
 		}
+		p.currentWindow = "Calculator (built-in; open it with $s open it)"
 		summary = p.currentWindow
 	case result.Code != nil:
 		summary = "Source draft shown in terminal (" + result.Code.Language + ")"
@@ -156,6 +191,11 @@ func (p *sessionProvider) recordReply(request huginn.CloudRequest, reply []byte)
 	default:
 		summary = result.Preview
 	}
+	p.remember(request, summary)
+	return reply, nil
+}
+
+func (p *sessionProvider) remember(request huginn.CloudRequest, summary string) {
 	if len(summary) > 360 {
 		summary = summary[:360]
 	}
@@ -166,7 +206,6 @@ func (p *sessionProvider) recordReply(request huginn.CloudRequest, reply []byte)
 		}
 		p.recent = append(p.recent, deepseek.Turn{Prompt: request.Prompt, Result: summary})
 	}
-	return reply, nil
 }
 
 func draftTheme(request huginn.CloudRequest) string {
@@ -185,7 +224,7 @@ func draftTheme(request huginn.CloudRequest) string {
 	return "dark"
 }
 
-func run(ctx context.Context, path, ipv4, key string) error {
+func run(ctx context.Context, path, ipv4, key string, offline bool) error {
 	dir, err := os.Stat(filepath.Dir(path))
 	if err != nil {
 		return err
@@ -193,9 +232,12 @@ func run(ctx context.Context, path, ipv4, key string) error {
 	if !dir.IsDir() || dir.Mode().Perm()&0o077 != 0 {
 		return errors.New("online relay requires a private directory")
 	}
-	client, err := deepseek.NewInteractive(key, ipv4)
-	if err != nil {
-		return err
+	var client *deepseek.Client
+	if !offline {
+		client, err = deepseek.NewInteractive(key, ipv4)
+		if err != nil {
+			return err
+		}
 	}
 	listener, err := net.Listen("unix", path)
 	if err != nil {
@@ -208,7 +250,7 @@ func run(ctx context.Context, path, ipv4, key string) error {
 	if err != nil {
 		return err
 	}
-	provider := &sessionProvider{client: client, log: json.NewEncoder(os.Stdout),
+	provider := &sessionProvider{client: client, offline: offline, log: json.NewEncoder(os.Stdout),
 		draftPath: filepath.Join(filepath.Dir(path), "window.json")}
 	server := relay.Server{Provider: provider, RenameWindow: provider.renameWindow}
 	return server.Serve(ctx, conn)
@@ -216,6 +258,7 @@ func run(ctx context.Context, path, ipv4, key string) error {
 
 func main() {
 	path := flag.String("socket", "", "private Unix socket")
+	offline := flag.Bool("offline", false, "use local windows and fixed offline examples only")
 	ipv4 := flag.String("resolved-ipv4", "", "optional IPv4 resolved by the Windows host")
 	flag.Parse()
 	if *path == "" || flag.NArg() != 0 {
@@ -226,7 +269,7 @@ func main() {
 	os.Unsetenv("DEEPSEEK_API_KEY")
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, *path, *ipv4, key); err != nil && ctx.Err() == nil {
+	if err := run(ctx, *path, *ipv4, key, *offline); err != nil && ctx.Err() == nil {
 		fmt.Fprintln(os.Stderr, "huginn-online:", err)
 		os.Exit(1)
 	}

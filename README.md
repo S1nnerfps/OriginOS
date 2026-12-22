@@ -2,7 +2,33 @@
 
 OriginOS 是以 Go/TinyGo 编写的 RV64 单核内核，运行于 QEMU virt。使用当前系统模板时，内核从 OriginFS 装载 U-mode init，由 PID 1 启动 Huginn。内核支持进程隔离、抢占、fork/exec/wait、管道、文件与目录操作、持久保存及事务恢复。启动和特权切换使用汇编，最小用户程序使用无 libc 的 C/汇编。
 
-[工程规范与源码导读](docs/ENGINEERING.md) 按启动、系统调用、进程、管道、存储和 Huginn 列出源码入口、关键约束及验证方法。
+[52 秒无口播演示](https://github.com/S1nnerfps/OriginOS/releases/download/v0.1.0/OriginOS-demo.mp4) · [教学实验](docs/LABS.md) · [实验文档](OriginOS实验文档.md) · [性能对照与原始数据](docs/COMPARISON.md) · [源码导读](docs/ENGINEERING.md)
+
+## 从一只时钟开始
+
+![Huginn 发布时钟和浏览器中的实时表盘](docs/figures/clock.png)
+
+配置好[工具链](#构建运行和验收)后，在仓库根目录运行 `.\origin.ps1 build` 和 `.\scripts\manual.ps1 -OfflineProxy`。打开终端给出的 `OriginOS display` 地址，在 `huginn>` 依次输入以下命令，每次请求按提示输入 `yes`。
+
+```text
+$o draw a dynamic clock window
+$o is it updating in real time?
+$o plot CPU usage
+```
+
+第二条命令前先让画面页保持可见两三秒。时钟使用浏览器本地时间，终端通过连续走时回执判断是否在刷新。第三条命令请求目前尚未接入的 CPU 数据，原来的时钟会保留下来。以上操作均不需要 API 密钥。
+
+## 回到内核
+
+![QEMU 中通过管道传送 640 字节，退出 Shell 后回到两个进程](docs/figures/pipe.png)
+
+在 `huginn>` 输入 `$s debug shell`，再输入 `gen | check`。为什么 256 字节的管道可以传完 640 字节？[调度与管道图解](docs/figures/scheduling.svg) 展示了两个进程如何交替读写，以及忘记关闭一个写端会发生什么。
+
+## 系统总体架构
+
+[![OriginOS 系统总体架构](docs/architecture.svg)](docs/architecture.svg)
+
+[内核架构说明](docs/ARCHITECTURE.md) · [预测态执行流程](docs/figures/prediction.svg) · [当前实现与验收记录](docs/STATUS.md)
 
 ## 许可与引用
 
@@ -40,7 +66,7 @@ bash scripts/verify.sh
 
 ## 使用 Huginn
 
-等待 `huginn> ` 后输入英语指令。短前缀和长前缀等价。
+等待 `huginn> ` 后输入以下指令。短前缀和长前缀等价。生成窗口需启动代理，普通启动可直接试用本机命令。
 
 ```text
 help

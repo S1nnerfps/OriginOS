@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="772" viewBox="0 0 1200 772" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" lang="zh-CN"><title>预测态如何处理一条命令</title>
+<defs>
+<marker id="a0" markerWidth="4" markerHeight="4" refX="9" refY="5" viewBox="0 0 10 10" orient="auto"><path fill="#153751" d="M0 0L10 5L0 10Z"/></marker>
+<marker id="a1" markerWidth="4" markerHeight="4" refX="9" refY="5" viewBox="0 0 10 10" orient="auto"><path fill="#006957" d="M0 0L10 5L0 10Z"/></marker>
+<marker id="a2" markerWidth="4" markerHeight="4" refX="9" refY="5" viewBox="0 0 10 10" orient="auto"><path fill="#ab421c" d="M0 0L10 5L0 10Z"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="white"/>
+<path d="M30 20V54" stroke="#087c69" stroke-width="7"/>
+<text x="50" y="48" text-anchor="start" font-size="31" fill="#153751" font-weight="700">预测态如何处理一条命令</text>
+<text x="1170" y="46" text-anchor="end" font-size="20" fill="#153751" font-weight="400">OriginOS   /   RV64</text>
+<rect x="380" y="80" width="440" height="64" rx="10" fill="#edf3f9" stroke="#b7cbdd"/>
+<text x="600" y="120" text-anchor="middle" font-size="23" fill="#153751" font-weight="700">Huginn 解析命令前缀与参数</text>
+<rect x="30" y="194" width="340" height="88" rx="10" fill="#edf3f9" stroke="#b7cbdd"/>
+<text x="200" y="230" text-anchor="middle" font-size="23" fill="#153751" font-weight="700">$s　系统控制</text>
+<text x="200" y="263" text-anchor="middle" font-size="19" fill="#153751" font-weight="400">状态、会话、关机</text>
+<rect x="430" y="194" width="340" height="88" rx="10" fill="#edf3f9" stroke="#b7cbdd"/>
+<text x="600" y="230" text-anchor="middle" font-size="23" fill="#153751" font-weight="700">$h　请求本机操作</text>
+<text x="600" y="263" text-anchor="middle" font-size="19" fill="#153751" font-weight="400">读文件、列目录等</text>
+<rect x="830" y="194" width="340" height="88" rx="10" fill="#edf3f9" stroke="#b7cbdd"/>
+<text x="1000" y="230" text-anchor="middle" font-size="23" fill="#153751" font-weight="700">$o　请求生成</text>
+<text x="1000" y="263" text-anchor="middle" font-size="19" fill="#153751" font-weight="400">窗口、代码或文字</text>
+<path d="M600 144V193" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<path d="M580 144V166H200V193" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<path d="M620 144V166H1000V193" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<rect x="30" y="360" width="340" height="94" rx="10" fill="#e4f6f0" stroke="#8dcbb9"/>
+<text x="200" y="399" text-anchor="middle" font-size="23" fill="#006957" font-weight="700">本机处理</text>
+<text x="200" y="432" text-anchor="middle" font-size="19" fill="#006957" font-weight="400">检查参数及必要的操作确认</text>
+<path d="M200 282V359" stroke="#006957" stroke-width="3" fill="none" marker-end="url(#a1)"/>
+<path d="M518 282V320H321V359" stroke="#006957" stroke-width="3" fill="none" marker-end="url(#a1)"/>
+<text x="415" y="311" text-anchor="middle" font-size="18" fill="#006957" font-weight="400">本机识别</text>
+<rect x="430" y="360" width="340" height="94" rx="10" fill="#fff2e8" stroke="#e9b695"/>
+<text x="600" y="399" text-anchor="middle" font-size="23" fill="#ab421c" font-weight="700">检查代理并征求同意</text>
+<text x="600" y="432" text-anchor="middle" font-size="19" fill="#ab421c" font-weight="400">无代理或取消时终止请求</text>
+<path d="M646 282V359" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<text x="710" y="324" text-anchor="middle" font-size="18" fill="#153751" font-weight="400">需要规划</text>
+<path d="M1000 282V320H748V359" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<rect x="430" y="513" width="340" height="94" rx="10" fill="#e4f6f0" stroke="#8dcbb9"/>
+<text x="600" y="552" text-anchor="middle" font-size="23" fill="#006957" font-weight="700">宿主代理检查能力</text>
+<text x="600" y="585" text-anchor="middle" font-size="19" fill="#006957" font-weight="400">本地时钟可直接生成</text>
+<path d="M600 454V512" stroke="#006957" stroke-width="3" fill="none" marker-end="url(#a1)"/>
+<text x="652" y="491" text-anchor="middle" font-size="18" fill="#006957" font-weight="400">同意</text>
+<rect x="830" y="513" width="340" height="94" rx="10" fill="#edf3f9" stroke="#b7cbdd"/>
+<text x="1000" y="552" text-anchor="middle" font-size="23" fill="#153751" font-weight="700">DeepSeek API</text>
+<text x="1000" y="585" text-anchor="middle" font-size="19" fill="#153751" font-weight="400">在线且需要模型时才调用</text>
+<path d="M770 540H829" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<path d="M830 580H771" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<rect x="30" y="657" width="340" height="90" rx="10" fill="#e4f6f0" stroke="#8dcbb9"/>
+<text x="200" y="694" text-anchor="middle" font-size="23" fill="#006957" font-weight="700">客户机执行</text>
+<text x="200" y="727" text-anchor="middle" font-size="19" fill="#006957" font-weight="400">系统调用或启动已有程序</text>
+<path d="M200 454V656" stroke="#006957" stroke-width="3" fill="none" marker-end="url(#a1)"/>
+<rect x="430" y="657" width="340" height="90" rx="10" fill="#fff2e8" stroke="#e9b695"/>
+<text x="600" y="694" text-anchor="middle" font-size="23" fill="#ab421c" font-weight="700">按请求类型校验结果</text>
+<text x="600" y="727" text-anchor="middle" font-size="19" fill="#ab421c" font-weight="400">缺少实时能力时提示并保留原窗</text>
+<path d="M600 607V656" stroke="#153751" stroke-width="3" fill="none" marker-end="url(#a0)"/>
+<path d="M430 702H371" stroke="#006957" stroke-width="3" fill="none" marker-end="url(#a1)"/>
+<text x="400" y="685" text-anchor="middle" font-size="17" fill="#006957" font-weight="400">计划</text>
+<rect x="830" y="657" width="340" height="90" rx="10" fill="#e4f6f0" stroke="#8dcbb9"/>
+<text x="1000" y="694" text-anchor="middle" font-size="23" fill="#006957" font-weight="700">交付生成结果</text>
+<text x="1000" y="727" text-anchor="middle" font-size="19" fill="#006957" font-weight="400">终端输出或发布窗口</text>
+<path d="M770 702H829" stroke="#006957" stroke-width="3" fill="none" marker-end="url(#a1)"/>
+<text x="800" y="685" text-anchor="middle" font-size="17" fill="#006957" font-weight="400">内容</text>
+</svg>

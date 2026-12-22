@@ -12,6 +12,8 @@ python3 scripts/file_probe.py
 python3 scripts/kernel_accept.py
 python3 scripts/huginn_relay_probe.py
 python3 scripts/huginn_display_probe.py
-go test ./cmd/huginn-relay ./cmd/origin-recover
+go test ./cmd/huginn-relay ./cmd/huginn-online ./cmd/origin-recover
+python3 scripts/manual_window_test.py
+python3 scripts/huginn_clock_probe.py
 python3 scripts/resilience_probe.py
 python3 scripts/huginn_fault_probe.py

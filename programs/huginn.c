@@ -92,28 +92,69 @@ static unsigned input_punctuation(unsigned c) {
     }
 }
 
-/* Recognize only the terminal's bracketed paste delimiters. */
-static int paste_marker(unsigned char c, unsigned *step, int *pasting) {
-    static const char prefix[] = "[20";
-    if (*step <= 3 && c == prefix[*step - 1]) {
-        (*step)++;
-        return 1;
+/* Accept normal (CSI) and application (SS3) arrows. Inside a bracketed
+   paste only the closing delimiter is meaningful, never an editing key. */
+enum escape_state { PLAIN, ESCAPE, CSI, SS3, CSI_2, CSI_20, PASTE_ENDING,
+                    MOVE_LEFT, MOVE_RIGHT, TOGGLE_PASTE, BAD_ESCAPE };
+
+static enum escape_state escape_byte(enum escape_state state, unsigned char c, int pasting) {
+    switch (state) {
+    case ESCAPE:
+        if (c == '[') return CSI;
+        if (c == 'O' && !pasting) return SS3;
+        break;
+    case CSI:
+    case SS3:
+        if (!pasting && c == 'D') return MOVE_LEFT;
+        if (!pasting && c == 'C') return MOVE_RIGHT;
+        if (state == CSI && c == '2') return CSI_2;
+        break;
+    case CSI_2: if (c == '0') return CSI_20; break;
+    case CSI_20: if (c == (pasting ? '1' : '0')) return PASTE_ENDING; break;
+    case PASTE_ENDING: if (c == '~') return TOGGLE_PASTE; break;
+    default: break;
     }
-    if (*step == 4 && c == (*pasting ? '1' : '0')) {
-        (*step)++;
-        return 1;
-    }
-    if (*step == 5 && c == '~') {
-        *step = 0;
-        *pasting = !*pasting;
-        return 1;
-    }
-    *step = 0;
-    return 0;
+    return BAD_ESCAPE;
 }
 
-static int read_line(void) {
-    unsigned used = 0, length = 0, escape = 0;
+/* Only complete UTF-8 scalars enter line. Keep cursor and used at byte
+   boundaries so neither editing nor repainting splits a scalar. */
+static unsigned previous_char(unsigned cursor) {
+    do { cursor--; } while (cursor && ((unsigned char)line[cursor] & 0xc0) == 0x80);
+    return cursor;
+}
+
+static unsigned next_char(unsigned cursor, unsigned used) {
+    do { cursor++; } while (cursor < used && ((unsigned char)line[cursor] & 0xc0) == 0x80);
+    return cursor;
+}
+
+/* All prompts are single-line ASCII. Replay the prefix for tabs and Unicode
+   so the terminal, not the guest, determines their display width. */
+static void move_left(const char *prompt, unsigned start) {
+    if ((unsigned char)line[start] < 128 && line[start] != '\t') {
+        print_fd(1, "\033[D");
+    } else {
+        print_fd(1, "\033[");
+        print_number(1, text_length(prompt) + 1);
+        print_fd(1, "G");
+        write_all(1, line, start);
+    }
+}
+
+static void repaint_tail(unsigned cursor, unsigned used, int erase) {
+    if (cursor < used) {
+        print_fd(1, "\0337");
+        write_all(1, line + cursor, used - cursor);
+    }
+    if (erase) print_fd(1, "\033[K");
+    if (cursor < used) print_fd(1, "\0338");
+}
+
+static int read_line(const char *prompt) {
+    print_fd(1, prompt);
+    unsigned used = 0, cursor = 0, length = 0;
+    enum escape_state escape = PLAIN;
     unsigned char bytes[4];
     int too_long = 0, pasting = 0;
     const char *invalid = 0;
@@ -129,9 +170,25 @@ static int read_line(void) {
             skip_lf = 0;
             if (c == '\n') continue;
         }
-        if (escape) {
-            if (paste_marker(c, &escape, &pasting)) continue;
-            invalid = "unsupported terminal escape sequence";
+        if (escape != PLAIN) {
+            escape = escape_byte(escape, c, pasting);
+            if (escape == TOGGLE_PASTE) {
+                pasting = !pasting;
+            } else if (escape == MOVE_LEFT || escape == MOVE_RIGHT) {
+                if (!invalid && !too_long) {
+                    if (escape == MOVE_LEFT && cursor) {
+                        cursor = previous_char(cursor);
+                        move_left(prompt, cursor);
+                    } else if (escape == MOVE_RIGHT && cursor < used) {
+                        unsigned end = next_char(cursor, used);
+                        write_all(1, line + cursor, end - cursor);
+                        cursor = end;
+                    }
+                }
+            } else if (escape == BAD_ESCAPE) {
+                invalid = "unsupported terminal escape sequence";
+            } else continue;
+            escape = PLAIN;
             if (c != '\r' && c != '\n') continue;
         }
         if (c == '\r' || c == '\n') {
@@ -146,15 +203,20 @@ static int read_line(void) {
             }
         }
         if (c == 27) {
-            escape = 1;
+            if (length) invalid = "incomplete UTF-8 text";
+            escape = ESCAPE;
             continue;
         }
         if (too_long || invalid) continue;
         if (c == 8 || c == 127) {
             if (length) length = 0;
-            else if (used) {
-                do { used--; } while (used && ((unsigned char)line[used] & 0xc0) == 0x80);
-                print_fd(1, "\b \b");
+            else if (cursor) {
+                unsigned start = previous_char(cursor);
+                move_left(prompt, start);
+                __builtin_memmove(line + start, line + cursor, used - cursor);
+                used -= cursor - start;
+                cursor = start;
+                repaint_tail(cursor, used, 1);
             }
             continue;
         }
@@ -181,9 +243,12 @@ static int read_line(void) {
             too_long = 1;
             continue;
         }
-        for (unsigned i = 0; i < length; i++) line[used + i] = (char)bytes[i];
-        write_all(1, line + used, length);
+        if (cursor < used) __builtin_memmove(line + cursor + length, line + cursor, used - cursor);
+        for (unsigned i = 0; i < length; i++) line[cursor + i] = (char)bytes[i];
+        write_all(1, line + cursor, length);
         used += length;
+        cursor += length;
+        repaint_tail(cursor, used, 0);
         length = 0;
     }
 }
@@ -205,8 +270,7 @@ static void normalize(char *text) {
 }
 
 static int read_confirmation(const char *prompt) {
-    print_fd(1, prompt);
-    if (read_line() != 1) return 0;
+    if (read_line(prompt) != 1) return 0;
     normalize(line);
     return 1;
 }
@@ -571,7 +635,7 @@ static int confirm_local_operation(const char *preview) {
 
 static void show_browser_draft(void) {
     print_fd(1, "Window \""); print_fd(1, draft_title);
-    print_fd(1, "\" is ready in the OriginOS display browser page. Use its inputs and buttons there.\n");
+    print_fd(1, "\" published. Open the OriginOS display browser page.\n");
 }
 
 static void run_capability(const struct capability *cap, const char *argument) {
@@ -747,7 +811,8 @@ static int window_default_scope(const struct window_memory *memory, unsigned fie
 static void proxy_request(int hugr, const char *prompt) {
     if (os_relay(RELAY_AVAILABLE, 0, 0) != 0) {
         print_fd(2, hugr ? "ERGI Unsupported command. Type help for commands.\n" :
-                           "ERGI Cloud generation is unavailable.\n");
+                           "ERGI Cloud generation is unavailable.\n"
+                           "No display relay for live windows. Start manual.ps1 -OfflineProxy for a local clock.\n");
         return;
     }
     const char *offered[WINDOW_FIELDS] = {0}, *approved[WINDOW_FIELDS] = {0};
@@ -856,8 +921,7 @@ int program_main(long argc, char **argv) {
     (void)argc;
     (void)argv;
     for (;;) {
-        print_fd(1, "huginn> ");
-        int input = read_line();
+        int input = read_line("huginn> ");
         if (input < 0) return 0;
         if (!input) continue;
         struct request request = parse(line);

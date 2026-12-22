@@ -114,7 +114,56 @@ static void check(const char *text, enum action action, const char *path) {
 
 static void clear_output(void) { output_length = 0; output[0] = 0; }
 
+static void check_edit(const char *keys, const char *expected) {
+    clear_output();
+    input = keys;
+    assert(read_line("huginn> ") == 1);
+    assert(!strcmp(line, expected));
+    assert(!*input);
+}
+
+static void test_line_editor(void) {
+    check_edit("$s rename it to \"\"\033[Dcal\n", "$s rename it to \"cal\"");
+    assert(strstr(output, "\033[Dc\0337\"\0338a\0337\"\0338l\0337\"\0338"));
+    struct request renamed = parse(line);
+    assert(renamed.action == RENAME_DRAFT && !strcmp(renamed.path, "cal"));
+    check_edit("\033[Dac\033[D\033[Db\033[C\033[C\033[C!\n", "bac!");
+    check_edit("ac\033ODb\033OCd\n", "abcd");
+    check_edit("axc\033[D\177b\n", "abc");
+    assert(strstr(output, "\0337c\033[K\0338"));
+    check_edit("a中🙂z\033[D\033[D\b文\033[C!\n", "a文🙂!z");
+    check_edit("“”\033[D\033[200~one\r\ntwo\033[201~\033[C!\r", "\"one two\"!");
+    check_edit("\nhelp\n", "help");
+    check_edit("a\033[D\bb\n", "ba");
+    check_edit("ab\033[D\tc\n", "a\tcb");
+    input = "ys\033[De\n";
+    assert(read_confirmation("confirm> ") && !strcmp(line, "yes"));
+
+    /* An untrusted paste must not move the cursor or bypass line rejection. */
+    input = "\033[200~yes\033[D\033[201~\n\033[2Jyes\nhelp\n";
+    assert(read_line("huginn> ") == 0);
+    assert(read_line("huginn> ") == 0);
+    assert(read_line("huginn> ") == 1 && !strcmp(line, "help"));
+    input = "bad\033[\r\nbad\xe4\033[D\nhelp\n";
+    assert(read_line("huginn> ") == 0);
+    assert(read_line("huginn> ") == 0);
+    assert(read_line("huginn> ") == 1 && !strcmp(line, "help"));
+    clear_output();
+    char full[280];
+    memset(full, 'a', sizeof(line) - 2);
+    strcpy(full + sizeof(line) - 2, "\033[Db\n");
+    input = full;
+    assert(read_line("huginn> ") == 1 && strlen(line) == sizeof(line) - 1);
+    assert(line[253] == 'b' && line[254] == 'a');
+    strcpy(full + sizeof(line) - 2, "\033[D中\nhelp\n");
+    input = full;
+    assert(read_line("huginn> ") == 0 && strstr(output, "command too long"));
+    assert(read_line("huginn> ") == 1 && !strcmp(line, "help"));
+    clear_output();
+}
+
 int main(void) {
+    test_line_editor();
     check(" \t ", EMPTY, 0);
     check(" help ", HELP, 0);
     check("exit", SHUTDOWN, 0);
@@ -269,6 +318,6 @@ int main(void) {
     input = overflow;
     assert(huginn_main(0, 0) == 0);
     assert(strstr(output, "command too long") && strstr(output, "help | exit"));
-    puts("PASS Huginn: aliases, fixed routes, path bounds, short IO, escaping, EOF and overflow recovery");
+    puts("PASS Huginn: aliases, fixed routes, path bounds, short IO, UTF-8 cursor edits, paste, EOF and overflow recovery");
     return 0;
 }

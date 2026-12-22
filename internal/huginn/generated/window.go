@@ -25,14 +25,15 @@ type Action struct {
 	Formula string `json:"formula"`
 }
 
-// Window describes a numeric form. It carries no clock or refresh events;
-// successful decoding alone cannot establish that a live widget was delivered.
+// Window is the renderer contract. Only the local planner can attach a clock.
+// Decode intentionally accepts the narrower numeric form schema from providers.
 type Window struct {
 	Title    string   `json:"title"`
 	Inputs   []Input  `json:"inputs"`
 	Actions  []Action `json:"actions"`
 	Revision int      `json:"revision,omitempty"`
 	Theme    string   `json:"theme,omitempty"`
+	Clock    *Clock   `json:"clock,omitempty"`
 }
 
 var (
