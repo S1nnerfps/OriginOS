@@ -114,9 +114,14 @@ def probe(session, report):
     require(session.process.wait(timeout=12) == 0, 'shutdown failed')
 
 
-def main():
+def persistent_disk_digest():
+    # verify.sh deliberately skips initializing a user's disk on a fresh checkout.
     disk = BUILD / 'originfs.img'
-    initial = digest(disk)
+    return digest(disk) if disk.exists() else None
+
+
+def main():
+    initial = persistent_disk_digest()
     report = {'passed': False, 'kernel_sha256': digest(BUILD / 'kernel.elf'),
               'rootfs_sha256': digest(BUILD / 'rootfs-base.img')}
     try:
@@ -135,7 +140,7 @@ def main():
                         process.wait(timeout=12)
                     session.selector.close()
                     (BUILD / 'huginn-clock.serial.log').write_bytes(session.serial)
-        require(initial == digest(disk), 'main disk changed')
+        require(initial == persistent_disk_digest(), 'main disk changed')
         report['passed'] = True
     finally:
         (BUILD / 'huginn-clock.json').write_text(json.dumps(report, indent=2) + '\n')
