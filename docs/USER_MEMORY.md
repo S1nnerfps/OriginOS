@@ -1,6 +1,6 @@
 # Sv39 用户内存访问契约
 
-`internal/vm` 是独立模块，尚未替换内核当前固定代码页 write 校验。N006 应在真实进程和独立地址空间建立后接入；本模块宿主测试不能证明真实 CPU 的地址空间切换或访问隔离。
+[`processSpace`](../kernel/process.go) 将当前进程的页表根及内核物理内存适配器交给 [`vm.Space`](../internal/vm/vm.go)。例如 [`exec`](../kernel/exec.go) 通过 `CopyInstr` 读入程序路径和参数，[普通文件读取](../kernel/files.go)通过 `CopyOut` 将数据送回用户缓冲区。
 
 ```go
 space := vm.Space{Root: rootPhysicalAddress, Memory: physicalAdapter}
@@ -22,4 +22,4 @@ CopyInstr 返回包括终止 NUL 的长度。仅 `dst[:n]` 属于返回字符串
 
 调用方必须在**整个** Walk/复制期间禁止地址空间映射变化和页面释放/复用，而非仅保护单个 PTE 读取。单 hart 可由调度/中断策略保证，后续 SMP 需页表锁和页面生命周期保护。页表更新、sfence.vma、SATP 安装、进程调度、COW 异常处理属于接入层责任。不要通过设置 SUM 后直接读取未经验证的用户指针来代替适配器。
 
-验证命令：`go test -count=1 -cover ./internal/vm`。测试包含非连续物理页跨页读写、只读和未映射第二页的部分失败、字符串跨页/NUL/长度限制、空洞和整数溢出、超页、异常 PTE、A/D、物理访问失败，以及 Walk/三种复制 API 的零分配断言。当前覆盖率 98.9%，硬件接入与真实用户进程验收留给 N006。
+验证命令：`go test -count=1 -cover ./internal/vm`。测试包含非连续物理页跨页读写、只读和未映射第二页的部分失败、字符串跨页/NUL/长度限制、空洞和整数溢出、超页、异常 PTE、A/D、物理访问失败，以及 Walk/三种复制 API 的零分配断言。用户进程中的地址错误重试、页故障隔离及重启读回由 [文件与 TTY 探针](../scripts/file_probe.py)和[用户系统验收](../scripts/kernel_accept.py)在 QEMU 中检查。

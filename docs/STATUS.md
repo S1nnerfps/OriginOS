@@ -1,6 +1,6 @@
 # OriginOS 当前实现状态
 
-更新于 2026-12-22。QEMU virt/RV64 单 hart 的 B0–B4 内核基线已完成。Huginn MVP 复用同一内核和用户 ABI，作为当前模板的默认交互入口。
+更新于 2026-12-23。QEMU virt/RV64 单 hart 的 B0–B4 内核基线已完成。Huginn MVP 复用同一内核和用户 ABI，作为当前模板的默认交互入口。
 
 | 阶段 | 结果 | 证据/范围 |
 | --- | --- | --- |
@@ -23,6 +23,8 @@ HUGINN031 已修复 Huginn 将左方向键判为非法转义的问题。命令�
 文件系统使用现代 VirtIO 同步 DMA、事务日志、块缓存与有界 Volume。fork/dup 共享打开对象 offset，独立 open 各自维护 offset。exec 保留 FD，exit 关闭 FD。unlink 移除名字后保留已打开 inode，最后关闭回收。可写挂载在日志恢复后清理崩溃孤儿。TTY 原始输入条件睡眠，IRQ 接收，坏 copyout 不消费字节，Huginn 和调试 shell 各自处理行输入。
 
 ## 当前验收证据
+
+2026-12-23 从 `v0.1.0` 独立导出源码，执行完整回归及两组性能实验。内核和模板摘要前缀分别为 `9f9dbb516229` 和 `1815162ba95e`。本轮关闭外部模型调用，启用 Edge 观察浏览器走时。见[功能与性能实验](experiments/README.md)及[可复算数据](experiments/results.json)。下面列出的 `build/` 路径相对于各自的实验目录，历史报告可能被后续运行覆盖。
 
 - HUGINN035 已通过 `ORIGIN_CLOCK_NODE=node.exe bash scripts/verify.sh`。QEMU 验证首次无窗口时的拒绝、11 条未支持请求保留原窗、中文创建及追问。Edge 分别中断回执和窗口读取，后者暂停走时，恢复后客户机重新确认。异常窗口描述、同版本改公式及旧版本回退均未覆盖表单中的 `42`。见 `build/huginn035-verify.log`、`build/huginn-clock.json`、`build/huginn-clock.serial.log` 和[窗口实验](WINDOWS.md)。本轮未调用外部模型。
 - HUGINN034 将窗口发布和浏览器走时分开验证。客户机只提示 `published`。追问时，宿主核对当前版本最近 4 秒的连续走时回执，缺少证据时提示未确认。见 `build/huginn034-verify.log`。此前的真实 API 样本单列于[联机实验](DEEPSEEK_TEST.md)。

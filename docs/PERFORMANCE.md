@@ -1,6 +1,8 @@
 # OriginOS 用户态工具性能基线
 
-在 WSL 仓库目录领取 V001 并完成当前源码构建后，运行以下命令。
+本轮 [v0.1.0 功能与性能实验](experiments/README.md) 记录了构建版本、测试条件和 385 条计时样本。另用同一份文件对照 Huginn 直接读取与 Shell 启动 `cat`，并测量了 `gen | check` 的完成时间。下方只读页共享数据保留初次对照时的结果。
+
+先完成项目构建，在 WSL 仓库根目录执行以下命令。若多个窗口共用同一工作区，按本地协作约定先领取 V001。
 
 ```bash
 source scripts/env.sh
@@ -23,7 +25,7 @@ python3 scripts/kernel_accept.py --baseline
 
 ## Fork 只读页共享对照
 
-在相同 QEMU 10.2.1、相同用户态模板和相同工作量下，分别采集原复制逻辑和只读页共享逻辑。每版启动 5 次，每种暖态操作采样 40 次。原版记录位于 `build/kernel-fork-before/`，新版位于 `build/kernel-baseline.json`。汇总见 `build/kernel-fork-comparison.json`。
+在相同 QEMU 10.2.1、相同用户态模板和相同工作量下，分别采集原复制逻辑和只读页共享逻辑。每版启动 5 次，每种暖态操作采样 40 次。当时的本地汇总文件为 `build/kernel-fork-comparison.json`。`build/kernel-baseline.json` 在每轮采样时更新，不能直接用新一轮的时延替换下表中的一列。
 
 | 指标 | 原复制逻辑 | 只读页共享 |
 | --- | ---: | ---: |

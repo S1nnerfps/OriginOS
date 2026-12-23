@@ -74,4 +74,4 @@ python3 scripts/huginn_deepseek_probe.py --live
 
 [联机探针](../scripts/huginn_deepseek_probe.py) · [故障注入](../scripts/huginn_fault_probe.py) · [权限与恢复](../scripts/resilience_probe.py) · [时钟实验](../scripts/huginn_clock_probe.py)
 
-本次使用的内核 SHA256 前缀为 `b204b3172ea2`，模板为 `e9f114ef8c03`。本地 `build/` 下的 `huginn-deepseek-report.json`、`huginn-fault-report.json`、`resilience-report.json` 及 `huginn-clock.json` 与这两份产物的完整摘要一致。重新运行会更新对应报告。
+本次联机实验使用的内核 SHA256 前缀为 `b204b3172ea2`，模板为 `e9f114ef8c03`。`build/huginn-deepseek-report.json` 是当时的联机报告。故障、恢复与时钟实验会另行更新各自的报告，复查时请核对摘要。[12 月 23 日的离线复测](experiments/README.md)使用了另一份构建，没有重新调用外部模型。

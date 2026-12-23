@@ -2,7 +2,9 @@
 
 OriginOS 是以 Go/TinyGo 编写的 RV64 单核内核，运行于 QEMU virt。使用当前系统模板时，内核从 OriginFS 装载 U-mode init，由 PID 1 启动 Huginn。内核支持进程隔离、抢占、fork/exec/wait、管道、文件与目录操作、持久保存及事务恢复。启动和特权切换使用汇编，最小用户程序使用无 libc 的 C/汇编。
 
-[52 秒无口播演示](https://github.com/S1nnerfps/OriginOS/releases/download/v0.1.0/OriginOS-demo.mp4) · [教学实验](docs/LABS.md) · [实验文档](OriginOS实验文档.md) · [性能对照与原始数据](docs/COMPARISON.md) · [源码导读](docs/ENGINEERING.md)
+[52 秒无口播演示](https://github.com/S1nnerfps/OriginOS/releases/download/v0.1.0/OriginOS-demo.mp4) · [教学实验](docs/LABS.md) · [实验文档](OriginOS实验文档.md) · [功能验收与 385 条计时记录](docs/experiments/README.md) · [源码导读](docs/ENGINEERING.md)
+
+已归档的数据可以直接复算。在仓库根目录执行 `python docs/experiments/check.py`，仅需 Python 标准库。复算使用随仓库保存的样本，重新启动 QEMU 采样的步骤见[实验记录](docs/experiments/README.md)。
 
 ## 从一只时钟开始
 

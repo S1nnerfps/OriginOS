@@ -1,0 +1,1306 @@
+{
+  "revision": "3eb84c85fa2a82d492b4f0bf5c1070afd5517c10",
+  "version": "v0.1.0",
+  "build": {
+    "kernel_sha256": "9f9dbb516229fd680963c78c2c29ccf673861f4513c17e0cfe19ea72b6dec076",
+    "rootfs_sha256": "1815162ba95eff077ca9d7080696f6f8ea3a03a58493577bcfb8ed06156df3ab",
+    "kernel_bytes": 1068168,
+    "go": "go version go1.25.4 linux/amd64",
+    "tinygo": "tinygo version 0.40.1 linux/amd64 (using go version go1.25.4 and LLVM version 20.1.1)",
+    "programs": {
+      "init": {
+        "bytes": 10424,
+        "sha256": "5da053cb714fb51f9d4836f0a8c1f2748171c72555937bce7a6faada4717930d"
+      },
+      "huginn": {
+        "bytes": 53840,
+        "sha256": "f49d5169ef24efeae18d14b9c1ee72617fc10af57ff404b6fd3a0b4a2ddefcc3"
+      },
+      "sh": {
+        "bytes": 15944,
+        "sha256": "14cbf145b3998208b8387a6f04a5f6adc4d9e4a9b79cf9e978c3fffc6fae0b3f"
+      },
+      "tools": {
+        "bytes": 17328,
+        "sha256": "7c3226b223cc97d77c640b1edadfcdc7ad77688f056a1ad2b49a72e7a490a1f4"
+      },
+      "display": {
+        "bytes": 17160,
+        "sha256": "588cc6a0b4e543d0447b26defd1e3eac7da309e4250180244a4cfdba99a5bc45"
+      }
+    }
+  },
+  "verify_and_baseline_times": [
+    "2026-12-23T09:49:04+08:00",
+    "2026-12-23T09:51:32+08:00"
+  ],
+  "extra_probe": {
+    "source_sha256": "610bec3b83264ea8dcf39249f6dae7ccf9d920ff8c1f970a436b964d40fba327",
+    "started": "2026-12-23T01:51:34.202178+00:00",
+    "finished": "2026-12-23T01:51:42.334721+00:00"
+  },
+  "environment": {
+    "host": {
+      "kernel": "6.18.33.1-microsoft-standard-WSL2",
+      "machine": "x86_64",
+      "logical_cpus": 12
+    },
+    "qemu": {
+      "machine": "virt",
+      "memory_mib": 128,
+      "harts": 1,
+      "version": "QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3)"
+    },
+    "conditions": {
+      "fresh_vm": "Before starting run.sh to the first Huginn prompt; fresh template copy, host cache left intact.",
+      "warm": "Before sending the command to the next prompt; one untimed request per workload and VM.",
+      "read": "Fresh file seeded in the guest outside timing; includes cat fork/exec/wait and UART transfer."
+    },
+    "read_fixture": {
+      "bytes": 16384,
+      "sha256": "299495dddb79b9c8b0b2135964494248ea50bda53ab54004b41ad56165fa1683"
+    },
+    "fork_image": {
+      "allocated": 24,
+      "readonly": 2,
+      "shared": 2
+    }
+  },
+  "functions": {
+    "smoke": [
+      {
+        "name": "boot",
+        "passed": true,
+        "elapsed_seconds": 0.573
+      },
+      {
+        "name": "dtb_memory",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "kernel_permissions",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "timer_interrupts",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "cooperative_processes",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "preemptive_processes",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "sleep_wakeup",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "elf_exec",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "fork_wait",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "pipes",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "uart_interrupts",
+        "passed": true,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "name": "help",
+        "passed": true,
+        "elapsed_seconds": 0.001
+      },
+      {
+        "name": "uart_serial_burst",
+        "passed": true,
+        "elapsed_seconds": 0.014
+      },
+      {
+        "name": "uart_long_line",
+        "passed": true,
+        "elapsed_seconds": 0.01
+      },
+      {
+        "name": "uart_after_long_line",
+        "passed": true,
+        "elapsed_seconds": 0.001
+      },
+      {
+        "name": "uart_irq_stats",
+        "passed": true,
+        "elapsed_seconds": 0.001
+      },
+      {
+        "name": "kernel_selftests",
+        "passed": true,
+        "elapsed_seconds": 1.393
+      },
+      {
+        "name": "memory_stats",
+        "passed": true,
+        "elapsed_seconds": 0.001
+      },
+      {
+        "name": "shutdown",
+        "passed": true,
+        "elapsed_seconds": 0.015
+      }
+    ],
+    "dtb": {
+      "reserved_start": 2149580800,
+      "reserved_size": 1048576,
+      "arena_start": 2150629376,
+      "arena_end": 2167406592
+    },
+    "file_boots": [
+      {
+        "passed": true,
+        "exit_code": 0
+      },
+      {
+        "passed": true,
+        "exit_code": 0
+      }
+    ],
+    "kernel": [
+      {
+        "passed": true,
+        "checks": [
+          "cold boot directly to huginn>",
+          "$s status",
+          "$s capabilities",
+          "$s shutdown cancelled",
+          "$s status",
+          "$h show the release note",
+          "$hugr read /demo/release-note",
+          "help",
+          "$h list demo files",
+          "$h show the note",
+          "$h read",
+          "$h show /demo/../sbin/init",
+          "$h read /demoevil/release-note",
+          "$h read /demo//release-note",
+          "$hugr read /demo/missing",
+          "$s result",
+          "$s result saved",
+          "$o a math calculator",
+          "$othr generate a note",
+          "Huginn cursor insert and backspace",
+          "Huginn paste at cursor",
+          "long Huginn line",
+          "Huginn edit after overflow",
+          "$seid status",
+          "$s debug shell",
+          "help",
+          "mem",
+          "ps",
+          "line editing",
+          "empty line",
+          "long line",
+          "echo after-overflow",
+          "echo a b c d",
+          "args one two",
+          "mkdir /home",
+          "write /home/note alpha beta",
+          "append /home/note gamma",
+          "cat /home/note",
+          "ls /home",
+          "gen | check",
+          "gen | check",
+          "gen | check",
+          "gen | check",
+          "gen | check",
+          "gen | check",
+          "gen | check",
+          "gen | check",
+          "echo pipeline | cat",
+          "write /home/bad invalid",
+          "/home/bad",
+          "missing-command",
+          "fault",
+          "echo survived",
+          "orphan",
+          "ps",
+          "mem",
+          "write /demo/release-note Updated release",
+          "write /demo/new-note New entry",
+          "append /demo/long-note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "append /demo/long-note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "append /demo/long-note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "append /demo/long-note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "append /demo/long-note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "append /demo/long-note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "append /demo/long-note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "append /demo/long-note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "append /demo/long-note xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "append /demo/long-note past-display-limit",
+          "exit",
+          "$h show the release note",
+          "$hugr read /demo/release-note",
+          "$h list demo files",
+          "$h read /demo/long-note",
+          "$s result",
+          "$s result save",
+          "$h show the release note",
+          "$s status",
+          "$h show the release note",
+          "$s status",
+          "$h show the release note",
+          "$s status",
+          "$h show the release note",
+          "$s status",
+          "$h show the release note",
+          "$s status",
+          "Explicit Huginn session restart by PID 1",
+          "$s status",
+          "$h show the release note",
+          "$seid debug shell",
+          "echo restarted",
+          "exit",
+          "$s status"
+        ],
+        "huginn_baseline": {
+          "free_pages": 3961,
+          "total_pages": 4096,
+          "processes": 2,
+          "file_objects": 0,
+          "file_refs": 0,
+          "pipes": 0
+        },
+        "debug_baseline": {
+          "free_pages": 3935,
+          "total_pages": 4096,
+          "processes": 3,
+          "file_objects": 0,
+          "file_refs": 0,
+          "pipes": 0
+        },
+        "exit_code": -9,
+        "power_cut": true
+      },
+      {
+        "passed": true,
+        "checks": [
+          "cold boot directly to huginn>",
+          "$s status",
+          "$s result",
+          "$s result saved",
+          "$h show the release note",
+          "$s debug shell",
+          "help",
+          "mem",
+          "ps",
+          "cat /home/note",
+          "gen | check",
+          "rm /home/bad",
+          "rm /home/note",
+          "rm /home",
+          "cat /home/note",
+          "echo recovered",
+          "rm /bin/ls",
+          "exit",
+          "$h list demo files",
+          "$s result",
+          "$s result saved",
+          "$s status",
+          "$s shutdown confirmed"
+        ],
+        "huginn_baseline": {
+          "free_pages": 3961,
+          "total_pages": 4096,
+          "processes": 2,
+          "file_objects": 0,
+          "file_refs": 0,
+          "pipes": 0
+        },
+        "debug_baseline": {
+          "free_pages": 3935,
+          "total_pages": 4096,
+          "processes": 3,
+          "file_objects": 0,
+          "file_refs": 0,
+          "pipes": 0
+        },
+        "exit_code": 0,
+        "power_cut": false
+      }
+    ],
+    "relay": {
+      "backend": "offline fixture",
+      "proxy_calls": 18
+    },
+    "display": {
+      "edited_title": "calc2",
+      "calculator": {
+        "result": 15,
+        "plain_generation": true,
+        "themes": [
+          "remembered light",
+          "explicit dark"
+        ],
+        "invalid_reply_rejected": true,
+        "focus_returned": true
+      },
+      "resources": {
+        "before": [
+          3960,
+          4096,
+          2,
+          0,
+          0,
+          0
+        ],
+        "after": [
+          3960,
+          4096,
+          2,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "clock": {
+      "rejected_before_first_window": true,
+      "rejected_without_replacement": 11,
+      "unconfirmed_before_display": true,
+      "browser": {
+        "start": {
+          "text": "09:49:49",
+          "actual": "09:49:49",
+          "hands": [
+            294.9083333333333,
+            298.90000000000003,
+            294
+          ]
+        },
+        "end": {
+          "text": "09:49:50",
+          "actual": "09:49:50",
+          "hands": [
+            294.9166666666667,
+            299,
+            300
+          ]
+        },
+        "noon": {
+          "text": "12:00:00",
+          "actual": "12:00:00",
+          "hands": [
+            0,
+            0,
+            0
+          ]
+        },
+        "stopped": "12:00:00",
+        "invalidSourceRejected": true,
+        "receipt": true,
+        "receiptFailureVisible": true,
+        "recovered": true,
+        "preservedInput": true,
+        "staleDraftRejected": true,
+        "guest_confirmed": true,
+        "expired": true,
+        "guest_pause_and_resume": true
+      },
+      "chinese_clock_and_status": true
+    },
+    "recovery": {
+      "relay": {
+        "other_syscalls_denied": true,
+        "other_huginn_denied": true,
+        "init_restart_authorized": true
+      },
+      "backup": {
+        "bytes": 33554432,
+        "sha256": "cd42e8bb993a0de52cddcd1ea6e7b869347de5f5005f2726a854fff47c35b8e5",
+        "restored_boot": true,
+        "readonly_export": true,
+        "busy_image_rejected": true,
+        "bad_checksum_rejected": true
+      }
+    },
+    "faults": {
+      "quota": [
+        3960,
+        4096,
+        2,
+        0,
+        0,
+        0
+      ],
+      "reject": [
+        3960,
+        4096,
+        2,
+        0,
+        0,
+        0
+      ],
+      "offline": [
+        3960,
+        4096,
+        2,
+        0,
+        0,
+        0
+      ],
+      "timeout": [
+        3960,
+        4096,
+        2,
+        0,
+        0,
+        0
+      ],
+      "invalid": [
+        3960,
+        4096,
+        2,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "baseline": [
+    {
+      "order": [
+        "routed",
+        "direct"
+      ],
+      "ms": {
+        "cold_boot": [
+          761.7294220000019
+        ],
+        "huginn_ls": [
+          7.682365999997387,
+          7.334915000001274,
+          6.591704000001641,
+          7.286836000005792,
+          7.036067000001367,
+          6.635557999999264,
+          7.87016900000026,
+          7.235644999994406
+        ],
+        "shell_ls": [
+          4.376252000000136,
+          4.730974000011656,
+          5.104219000003241,
+          7.174481999996374,
+          5.917376999988733,
+          7.962645999995743,
+          4.955115999990767,
+          5.015004000000545
+        ],
+        "shell_args": [
+          5.875277000001233,
+          5.667270999992979,
+          6.8565759999899,
+          5.136006000000748,
+          5.509979999999359,
+          5.504328000000669,
+          5.585482000000752,
+          4.671162999997591
+        ],
+        "huginn_status": [
+          2.0089120000079674,
+          2.436073999987798,
+          2.678039000002741,
+          2.080421000002275,
+          2.3744740000068987,
+          1.9402730000024349,
+          2.7982900000012023,
+          2.082313999991925
+        ],
+        "shell_sequential_read": [
+          61.91840299999285,
+          62.476353999997514,
+          64.99624299999596,
+          62.32872799999711,
+          60.88127799999654,
+          57.7503690000043,
+          57.569001000004505,
+          56.80663900000127
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "load_at_boot": [
+        0.6123046875,
+        0.33056640625,
+        0.126953125
+      ]
+    },
+    {
+      "order": [
+        "direct",
+        "routed"
+      ],
+      "ms": {
+        "cold_boot": [
+          748.0171029999951
+        ],
+        "shell_ls": [
+          4.360062000003495,
+          3.9625400000034006,
+          4.099206000006461,
+          4.035837000003539,
+          4.212596999991547,
+          4.080200000004197,
+          4.300560999993763,
+          4.014027000010856
+        ],
+        "shell_args": [
+          4.448025999991501,
+          4.470396999991522,
+          4.790002999996545,
+          4.492239000001064,
+          5.3882890000096495,
+          4.6952670000024455,
+          4.447812999998746,
+          4.523631000012074
+        ],
+        "huginn_ls": [
+          5.985954000010452,
+          6.55221099999892,
+          6.134661000004371,
+          6.062167000010277,
+          6.41121699999303,
+          6.035197000002768,
+          6.671873999991362,
+          6.25494599999854
+        ],
+        "huginn_status": [
+          1.9977149999874655,
+          2.545276999995849,
+          2.0648009999888473,
+          1.983629000008591,
+          2.0388289999999643,
+          1.9263260000030868,
+          2.133579000002328,
+          1.870417999995766
+        ],
+        "shell_sequential_read": [
+          61.30919800000356,
+          61.63888200001111,
+          62.494717999982186,
+          60.22420399997941,
+          57.95797700000094,
+          57.25271200000748,
+          72.59457600000019,
+          61.45712999997954
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "load_at_boot": [
+        0.74609375,
+        0.369140625,
+        0.14208984375
+      ]
+    },
+    {
+      "order": [
+        "routed",
+        "direct"
+      ],
+      "ms": {
+        "cold_boot": [
+          753.2237130000112
+        ],
+        "huginn_ls": [
+          6.899989000004325,
+          6.018926999985297,
+          6.316569999995636,
+          6.109734999995453,
+          5.696214999971971,
+          6.215432000004739,
+          5.9076089999905435,
+          6.417239000001018
+        ],
+        "shell_ls": [
+          3.9224960000012743,
+          4.044833999984121,
+          4.284280999996781,
+          6.04045599999381,
+          4.046482999996215,
+          4.064915999975938,
+          4.5421309999937876,
+          3.9822070000070653
+        ],
+        "shell_args": [
+          4.552982000006978,
+          4.428195000002688,
+          5.226200999999264,
+          4.396240000005491,
+          4.436555000012277,
+          4.5364860000063345,
+          4.247431999999662,
+          4.448526999993874
+        ],
+        "huginn_status": [
+          2.2142139999914434,
+          2.075782000019899,
+          1.9995490000042082,
+          1.8874960000232477,
+          1.954885999992939,
+          2.118230999997195,
+          1.9737009999971633,
+          2.0244259999913083
+        ],
+        "shell_sequential_read": [
+          63.6983010000165,
+          61.2356219999981,
+          62.43434700002126,
+          61.3223580000124,
+          60.924001000017824,
+          55.105899000011505,
+          57.33798200000706,
+          56.63012200000139
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "load_at_boot": [
+        0.939453125,
+        0.42333984375,
+        0.16259765625
+      ]
+    },
+    {
+      "order": [
+        "direct",
+        "routed"
+      ],
+      "ms": {
+        "cold_boot": [
+          737.7092429999834
+        ],
+        "shell_ls": [
+          4.105817999999317,
+          4.412179000013339,
+          4.188983999995344,
+          4.123390000017935,
+          4.16968599998313,
+          4.279381999992893,
+          3.885056000001441,
+          4.099666999991314
+        ],
+        "shell_args": [
+          4.420774999999821,
+          4.391411000000289,
+          5.715691000006018,
+          4.541367999991053,
+          4.623395000010078,
+          4.912071999996215,
+          4.389035999992075,
+          4.655363000011903
+        ],
+        "huginn_ls": [
+          5.838570000008758,
+          6.087825999998131,
+          6.292736999995441,
+          6.0446239999976115,
+          6.789903999987246,
+          6.1625540000136425,
+          6.3082350000058796,
+          6.565947000012784
+        ],
+        "huginn_status": [
+          2.19423199999369,
+          2.134060999992471,
+          1.983529000000317,
+          2.0776549999936833,
+          1.9129679999991822,
+          2.0882349999737926,
+          1.9643440000152168,
+          2.0580979999920146
+        ],
+        "shell_sequential_read": [
+          60.85403099999098,
+          61.37651299999902,
+          64.58353000002148,
+          61.38020899999219,
+          60.78639800000474,
+          57.83023099999696,
+          57.541772999996965,
+          58.40231800002016
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "load_at_boot": [
+        1.0244140625,
+        0.44970703125,
+        0.1728515625
+      ]
+    },
+    {
+      "order": [
+        "routed",
+        "direct"
+      ],
+      "ms": {
+        "cold_boot": [
+          731.8341160000159
+        ],
+        "huginn_ls": [
+          6.135462999992569,
+          6.390027999998438,
+          6.272359000007555,
+          6.7041840000001685,
+          6.399214999987635,
+          6.660322999977097,
+          6.389335999983814,
+          6.646166000024323
+        ],
+        "shell_ls": [
+          4.111819000002015,
+          4.019677000002275,
+          4.099807000017108,
+          4.160119000005125,
+          4.231291999985842,
+          4.0466569999750845,
+          3.974112000008745,
+          4.187569999999141
+        ],
+        "shell_args": [
+          5.123036000014736,
+          4.399575999997296,
+          4.38759299998992,
+          5.009424000007812,
+          4.4554100000198105,
+          4.46399599999836,
+          4.391290000000936,
+          5.145616999982394
+        ],
+        "huginn_status": [
+          1.968972999975449,
+          2.1748059999993075,
+          2.10614899998518,
+          2.0630569999866566,
+          1.9704540000020643,
+          2.1015390000229672,
+          1.950286999999662,
+          2.256519000013668
+        ],
+        "shell_sequential_read": [
+          61.607054000006656,
+          61.87089599998785,
+          61.5049230000011,
+          62.65445599998998,
+          59.76140099997451,
+          57.9955370000107,
+          59.80736799997999,
+          57.96497099998987
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "load_at_boot": [
+        1.02001953125,
+        0.46826171875,
+        0.1826171875
+      ]
+    }
+  ],
+  "local": [
+    {
+      "order": [
+        "huginn_read",
+        "shell_cat"
+      ],
+      "ms": {
+        "huginn_read": [
+          4.712758,
+          5.408049,
+          5.032747,
+          4.85252,
+          5.186272,
+          4.981451,
+          5.038637,
+          5.1793,
+          4.832964,
+          4.987029
+        ],
+        "shell_cat": [
+          5.906145,
+          6.11713,
+          5.814822,
+          6.224189,
+          5.740389,
+          5.738059,
+          6.037283,
+          5.673232,
+          5.972138,
+          6.160059
+        ],
+        "pipe": [
+          5.673986,
+          5.289084,
+          6.034325,
+          5.661589,
+          5.532046,
+          6.912335,
+          5.724186,
+          6.200565,
+          5.64608,
+          5.785197
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "shell": {
+        "free_pages": 3935,
+        "total_pages": 4096,
+        "processes": 3,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      }
+    },
+    {
+      "order": [
+        "shell_cat",
+        "huginn_read"
+      ],
+      "ms": {
+        "shell_cat": [
+          5.883735,
+          5.829702,
+          5.477246,
+          5.591278,
+          5.792364,
+          5.638623,
+          5.811432,
+          6.472673,
+          5.663399,
+          6.125489
+        ],
+        "huginn_read": [
+          5.129664,
+          4.968239,
+          4.905639,
+          4.742887,
+          4.992111,
+          4.916229,
+          4.905559,
+          5.058542,
+          4.932313,
+          5.075546
+        ],
+        "pipe": [
+          5.452964,
+          6.559955,
+          5.432633,
+          7.267564,
+          6.082361,
+          8.068649,
+          5.730421,
+          5.47422,
+          5.871602,
+          5.483507
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "shell": {
+        "free_pages": 3935,
+        "total_pages": 4096,
+        "processes": 3,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      }
+    },
+    {
+      "order": [
+        "huginn_read",
+        "shell_cat"
+      ],
+      "ms": {
+        "huginn_read": [
+          4.952216,
+          4.784503,
+          4.897926,
+          4.778863,
+          4.828866,
+          5.043015,
+          4.779044,
+          4.851298,
+          5.154835,
+          4.914686
+        ],
+        "shell_cat": [
+          6.076133,
+          5.656501,
+          5.912617,
+          5.407245,
+          5.673942,
+          5.821648,
+          5.714258,
+          6.285853,
+          5.571923,
+          5.814294
+        ],
+        "pipe": [
+          5.976325,
+          6.345797,
+          5.427974,
+          6.961694,
+          5.518012,
+          6.313485,
+          5.79595,
+          5.449714,
+          5.916785,
+          5.637785
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "shell": {
+        "free_pages": 3935,
+        "total_pages": 4096,
+        "processes": 3,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      }
+    },
+    {
+      "order": [
+        "shell_cat",
+        "huginn_read"
+      ],
+      "ms": {
+        "shell_cat": [
+          5.400903,
+          6.008506,
+          5.57083,
+          5.569367,
+          5.788686,
+          5.555302,
+          5.744073,
+          5.493274,
+          5.439184,
+          5.846635
+        ],
+        "huginn_read": [
+          5.370666,
+          4.794924,
+          4.939903,
+          4.850175,
+          4.757945,
+          4.720705,
+          4.977343,
+          4.76084,
+          4.980699,
+          4.85829
+        ],
+        "pipe": [
+          5.654568,
+          5.798293,
+          5.326204,
+          5.839712,
+          5.712534,
+          5.50109,
+          6.038492,
+          5.671487,
+          5.461726,
+          6.058821
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "shell": {
+        "free_pages": 3935,
+        "total_pages": 4096,
+        "processes": 3,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      }
+    },
+    {
+      "order": [
+        "huginn_read",
+        "shell_cat"
+      ],
+      "ms": {
+        "huginn_read": [
+          5.104155,
+          5.173548,
+          5.60232,
+          4.773271,
+          4.844326,
+          4.951275,
+          4.935305,
+          5.260297,
+          5.426113,
+          4.849215
+        ],
+        "shell_cat": [
+          5.756556,
+          6.46525,
+          5.906766,
+          6.145582,
+          5.960398,
+          6.172713,
+          6.046766,
+          5.961881,
+          5.829102,
+          6.081963
+        ],
+        "pipe": [
+          6.061616,
+          5.445987,
+          6.682513,
+          5.708217,
+          5.992045,
+          6.675271,
+          5.557284,
+          6.086532,
+          5.88987,
+          6.389372
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "shell": {
+        "free_pages": 3935,
+        "total_pages": 4096,
+        "processes": 3,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      }
+    },
+    {
+      "order": [
+        "shell_cat",
+        "huginn_read"
+      ],
+      "ms": {
+        "shell_cat": [
+          5.979813,
+          6.407751,
+          6.039294,
+          5.96852,
+          5.899635,
+          5.627115,
+          6.407019,
+          5.792294,
+          5.272253,
+          5.971778
+        ],
+        "huginn_read": [
+          4.765858,
+          4.909967,
+          5.159078,
+          5.376903,
+          4.938621,
+          4.703784,
+          4.926498,
+          4.990262,
+          5.033052,
+          4.989736
+        ],
+        "pipe": [
+          6.338782,
+          5.472377,
+          5.608657,
+          5.787649,
+          5.17386,
+          10.80946,
+          5.424126,
+          5.848548,
+          5.70972,
+          5.400361
+        ]
+      },
+      "before": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "shell": {
+        "free_pages": 3935,
+        "total_pages": 4096,
+        "processes": 3,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      },
+      "after": {
+        "free_pages": 3961,
+        "total_pages": 4096,
+        "processes": 2,
+        "file_objects": 0,
+        "file_refs": 0,
+        "pipes": 0
+      }
+    }
+  ]
+}
