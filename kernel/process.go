@@ -35,6 +35,7 @@ var processPhysical physicalRAM
 // live table handle. Bit i in readOnly refers to owned[i], not a virtual
 // page number. Keep both in sync when changing page ownership.
 type processRecord struct {
+	taskKind                                                uint8
 	relayRole                                               relayRole
 	handle                                                  proc.Handle
 	owned                                                   [64]uint64
@@ -386,6 +387,12 @@ func handleProcessTrap(f *[36]uint64) uintptr {
 		case 23:
 			f[10] = relayCall(r, f[10], f[11], f[12])
 			return 0
+		case 25:
+			if r.relayRole != relayHuginn || f[10] < 1 || f[10] > 3 || f[11] > 64 {
+				f[10] = ^uint64(0)
+				return 0
+			}
+			processEvent.Set(10)
 		case 24:
 			f[10] = displayCall(processCurrent, f[10], f[11], f[12], f[13], f[14], f[15])
 			return 0

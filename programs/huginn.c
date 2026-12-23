@@ -4,8 +4,8 @@
 #include "huginn_result.h"
 
 enum action {
-    EMPTY, HELP, EXIT, READ_NOTE, LIST_DEMO, STATUS, DEBUG_SHELL,
-    CLOUD, PROXY_HUGR, AMBIGUOUS, NEED_PATH, BAD_PREFIX, UNSUPPORTED,
+    EMPTY, LOCAL_CHAIN, PLAN_TRACE, PIPE_TEST, TASK_STATS, TASK_BUDGET, HELP, EXIT, READ_NOTE, LIST_DEMO, STATUS, DEBUG_SHELL,
+    MODEL, MODEL_QUERY, CLOUD, PROXY_HUGR, AMBIGUOUS, NEED_PATH, BAD_PREFIX, UNSUPPORTED,
     MEMORY_LIST, MEMORY_PAUSE, MEMORY_RESUME, MEMORY_SAVE, MEMORY_FORGET, CAPABILITY_LIST, SHUTDOWN,
     SHOW_RESULT, SAVE_RESULT, LOAD_RESULT, DISPLAY_SESSION, OPEN_DRAFT, AMBIGUOUS_POWER,
     RENAME_DRAFT, DRAFT_TARGET_NEEDED, DRAFT_NAME_NEEDED, DRAFT_WRONG_MODE
@@ -15,7 +15,7 @@ struct request {
     const char *path;
 };
 
-enum capability_argument { NO_ARGUMENT, DEMO_PATH_ARGUMENT, SCOPE_FIELD_ARGUMENT, SCOPE_VALUE_ARGUMENT, TITLE_ARGUMENT };
+enum capability_argument { NO_ARGUMENT, DEMO_PATH_ARGUMENT, SCOPE_FIELD_ARGUMENT, SCOPE_VALUE_ARGUMENT, TITLE_ARGUMENT, BUDGET_ARGUMENT };
 struct capability {
     enum action action;
     const char *name;
@@ -29,11 +29,14 @@ struct capability {
 static const char *const argument_syntax[] = {
     [NO_ARGUMENT] = "-", [DEMO_PATH_ARGUMENT] = "/demo/PATH",
     [SCOPE_FIELD_ARGUMENT] = "SCOPE FIELD", [SCOPE_VALUE_ARGUMENT] = "SCOPE FIELD VALUE",
-    [TITLE_ARGUMENT] = "TITLE"
+    [TITLE_ARGUMENT] = "TITLE", [BUDGET_ARGUMENT] = "1..64|auto"
 };
 static const struct capability capabilities[] = {
     {READ_NOTE, "file.read", "hugr", DEMO_PATH_ARGUMENT, "read-only", 1, 0},
     {LIST_DEMO, "demo.list", "hugr", NO_ARGUMENT, "read-only", 1, 0},
+    {PIPE_TEST, "pipe.test", "seid", NO_ARGUMENT, "diagnostic", 0, 0},
+    {TASK_STATS, "task.stats", "seid", NO_ARGUMENT, "read-only", 0, 0},
+    {TASK_BUDGET, "task.budget", "seid", BUDGET_ARGUMENT, "session-state", 0, 0},
     {STATUS, "system.status", "seid", NO_ARGUMENT, "read-only", 0, 0},
     {DEBUG_SHELL, "debug.shell", "seid", NO_ARGUMENT, "interactive", 0, 0},
     {CAPABILITY_LIST, "capabilities.list", "seid", NO_ARGUMENT, "read-only", 0, 0},
@@ -402,6 +405,9 @@ static enum action seid_action(const char *prompt) {
     return UNSUPPORTED;
 }
 
+#include "huginn_semantic.h"
+static int is_chain(const char *text);
+
 /* Split the input in place. Request arguments borrow this line until
    dispatch finishes. Unknown $s commands stay local; only $h planning
    and $o generation may reach the provider. */
@@ -416,6 +422,13 @@ static struct request parse(char *text) {
         return (struct request){CLOUD, body};
     }
     if (text_equal(text, "$s") || text_equal(text, "$seid")) {
+        if (text_equal(body, "plan")) return (struct request){PLAN_TRACE, 0};
+        if (text_equal(body, "model")) return (struct request){MODEL, 0};
+        if (text_equal(body, "model on") || text_equal(body, "model off"))
+            return (struct request){MODEL, body + 6};
+        if (text_equal(body, "pipe test")) return (struct request){PIPE_TEST, 0};
+        if (text_equal(body, "tasks")) return (struct request){TASK_STATS, 0};
+        if (starts_with(body, "budget ")) return (struct request){TASK_BUDGET, body + 7};
         if (text_equal(body, "result")) return (struct request){SHOW_RESULT, 0};
         if (text_equal(body, "result save")) return (struct request){SAVE_RESULT, 0};
         if (text_equal(body, "result saved")) return (struct request){LOAD_RESULT, 0};
@@ -425,9 +438,14 @@ static struct request parse(char *text) {
         if (starts_with(body, "remember ")) return (struct request){MEMORY_SAVE, body + 9};
         if (starts_with(body, "forget ")) return (struct request){MEMORY_FORGET, body + 7};
         enum action action = seid_action(body);
-        return action == UNSUPPORTED ? window_action(body) : (struct request){action, 0};
+        if (action != UNSUPPORTED) return (struct request){action, 0};
+        struct request window = window_action(body);
+        if (model_enabled && window.action == UNSUPPORTED) return (struct request){MODEL_QUERY, body};
+        return window;
     }
     if (!text_equal(text, "$h") && !text_equal(text, "$hugr")) return (struct request){BAD_PREFIX, 0};
+    if (starts_with(body, "plan ")) return (struct request){LOCAL_CHAIN, body + 5};
+    if (model_enabled && is_chain(body)) return (struct request){LOCAL_CHAIN, body};
     if (text_equal(body, "list demo files")) return (struct request){LIST_DEMO, 0};
     if (!*body) return (struct request){UNSUPPORTED, 0};
     if (text_equal(body, "show") || text_equal(body, "read")) return (struct request){NEED_PATH, 0};
@@ -460,28 +478,54 @@ static int demo_path(const char *path) {
     }
 }
 
-/* Escape control and high bytes as hex, including LF. */
-static int print_escaped(const unsigned char *bytes, unsigned count, int literal_backslash) {
-    static const char hex[] = "0123456789ABCDEF";
-    char escaped[64 * 4];
-    unsigned used = 0;
-    for (unsigned i = 0; i < count; i++) {
-        unsigned char c = bytes[i];
-        if (c < 32 || c > 126) {
-            escaped[used++] = '\\';
-            escaped[used++] = 'x';
-            escaped[used++] = hex[c >> 4];
-            escaped[used++] = hex[c & 15];
-        } else {
-            if (c == '\\' && !literal_backslash) escaped[used++] = '\\';
-            escaped[used++] = (char)c;
-        }
-    }
-    return write_all(1, escaped, used);
+/* Carry one partial scalar across short file reads. Invalid input is shown
+   byte-for-byte as hex; a malformed prefix must not consume the next scalar. */
+struct text_stream {
+    unsigned char bytes[4];
+    unsigned length;
+};
+
+static int safe_scalar(unsigned c) {
+    return c >= 32 && !(c >= 0x7f && c <= 0x9f) && c != 0x061c &&
+           !(c >= 0x200b && c <= 0x200f) && !(c >= 0x2028 && c <= 0x202e) &&
+           !(c >= 0x2060 && c <= 0x206f) && c != 0xfeff;
 }
 
-static int print_bytes(const unsigned char *bytes, unsigned count) {
-    return print_escaped(bytes, count, 0);
+/* count == 0 finishes the stream. Source previews retain literal backslashes
+   and line breaks. Downloads preserve the original bytes independently. */
+static int print_utf8(struct text_stream *stream, const unsigned char *bytes,
+                      unsigned count, int code) {
+    static const char hex[] = "0123456789ABCDEF";
+    char out[64];
+    unsigned used = 0, i = 0;
+    while (i < count || (!count && stream->length)) {
+        if (used > sizeof(out) - 16) {
+            if (write_all(1, out, used)) return -1;
+            used = 0;
+        }
+        unsigned c = 0;
+        int decoded = -1;
+        if (i < count) {
+            unsigned before = stream->length;
+            decoded = utf8_input(stream->bytes, &stream->length, bytes[i], &c);
+            if (stream->length != before) i++;
+            if (!decoded) continue;
+        }
+        if (decoded == 1 && (safe_scalar(c) || (code && (c == '\n' || c == '\t')))) {
+            if (c == '\\' && !code) out[used++] = '\\';
+            for (unsigned j = 0; j < stream->length; j++) out[used++] = (char)stream->bytes[j];
+        } else {
+            for (unsigned j = 0; j < stream->length; j++) {
+                unsigned char byte = stream->bytes[j];
+                out[used++] = '\\';
+                out[used++] = 'x';
+                out[used++] = hex[byte >> 4];
+                out[used++] = hex[byte & 15];
+            }
+        }
+        stream->length = 0;
+    }
+    return used ? write_all(1, out, used) : 0;
 }
 
 /* Both explicit commands and relay plans reach this path check. Unlike
@@ -502,6 +546,7 @@ static void read_note(const char *path) {
         return;
     }
     unsigned char bytes[64];
+    struct text_stream stream = {0};
     unsigned remaining = FILE_LIMIT;
     while (remaining) {
         unsigned chunk = remaining > sizeof(bytes) ? sizeof(bytes) : remaining;
@@ -511,7 +556,7 @@ static void read_note(const char *path) {
             last_result.stage = STAGE_READ;
             break;
         }
-        if (print_bytes(bytes, (unsigned)n)) {
+        if (print_utf8(&stream, bytes, (unsigned)n, 0)) {
             last_result.stage = STAGE_OUTPUT;
             break;
         }
@@ -523,6 +568,8 @@ static void read_note(const char *path) {
         if (n == 1) last_result.stage = STAGE_LIMIT;
         else if (n != 0) last_result.stage = STAGE_READ;
     }
+    if (last_result.stage != STAGE_OUTPUT && print_utf8(&stream, 0, 0, 0))
+        last_result.stage = STAGE_OUTPUT;
     if (os_close(fd) && (last_result.stage == STAGE_DONE || last_result.stage == STAGE_LIMIT))
         last_result.stage = STAGE_CLOSE;
     if (print_fd(1, "\n") && last_result.stage == STAGE_DONE) last_result.stage = STAGE_OUTPUT;
@@ -533,9 +580,36 @@ static void read_note(const char *path) {
     }
 }
 
+/* A one-shot local constraint; the host planner cannot set this value. */
+static unsigned next_pages;
+
+static void set_budget(const char *arg) {
+    unsigned n = 0;
+    if (!text_equal(arg, "auto")) {
+        if (!*arg || text_length(arg) > 2) goto invalid;
+        for (; *arg; arg++) {
+            if (*arg < '0' || *arg > '9') goto invalid;
+            n = n * 10 + (unsigned)(*arg - '0');
+        }
+        if (!n || n > 64) goto invalid;
+    }
+    next_pages = n;
+    print_fd(1, "Next task page limit: ");
+    if (n) print_number(1, n);
+    else print_fd(1, "auto");
+    print_fd(1, "\n");
+    return;
+invalid:
+    print_fd(2, "Use $s budget 1..64 or $s budget auto.\n");
+}
+
 static void run_program(enum result_operation operation, const char *path, const char *const arguments[]) {
     last_result = (struct operation_result){.operation = operation};
-    long child = os_fork();
+    unsigned kind = operation == RESULT_LIST ? TASK_LIST :
+                    operation == RESULT_SHELL ? TASK_SHELL : TASK_DISPLAY;
+    unsigned limit = next_pages;
+    next_pages = 0;
+    long child = os_task_fork(kind, limit);
     if (!child) {
         os_exec(path, arguments);
         failure(path, "cannot execute program");
@@ -544,7 +618,7 @@ static void run_program(enum result_operation operation, const char *path, const
     if (child < 0) {
         last_result.outcome = RESULT_FAILED;
         last_result.stage = STAGE_FORK;
-        failure(path, "fork failed");
+        failure(path, child == -2 ? "task resource budget denied" : "task fork unavailable");
         return;
     }
     int status;
@@ -572,6 +646,10 @@ static void help(void) {
                 "$s open it | rename it to \"TITLE\" (refers to the current window draft)\n"
                 "$s exit | $s shutdown (confirm power-off); $s restart session (restart Huginn)\n"
                 "$s memory [pause|resume] | remember SCOPE FIELD VALUE | forget SCOPE FIELD\n"
+                "$s pipe test (local dependency checks)\n"
+                "$h plan list demo files then read /demo/design-note | $s plan (last trace)\n"
+                "$s model [on|off] (session local intent suggestions)\n"
+                "$s tasks | budget 1..64 | budget auto (next guest launch only)\n"
                 "$s result [save|saved]\n"
                 "$o/$othr generation via a configured host relay (window PROMPT for style defaults)\n"
                 "help | exit\n");
@@ -638,11 +716,72 @@ static void show_browser_draft(void) {
     print_fd(1, "\" published. Open the OriginOS display browser page.\n");
 }
 
+/* Isolated, local-only demonstration. The failed call never closes a
+   descriptor. Either peer may be the last to attempt the circular wait. */
+static int wait_cycle(int parent_last) {
+    int fds[2], status;
+    char data[1];
+    if (os_pipe(fds)) return 0;
+    long child = os_fork();
+    if (!child) {
+        os_close(fds[1]);
+        if (!parent_last) os_sleep(20);
+        long n = os_read(fds[0], data, 1);
+        os_close(fds[0]);
+        os_exit(n == OS_DEADLOCK ? 42 : n == 0 ? 0 : 1);
+    }
+    os_close(fds[0]);
+    if (child < 0) { os_close(fds[1]); return 0; }
+    if (parent_last) os_sleep(20);
+    long result = os_wait(&status);
+    os_close(fds[1]);
+    if (result == OS_DEADLOCK)
+        return os_wait(&status) == child && status == 0;
+    return result == child && status == 42;
+}
+
+static int pipe_test(void) {
+    int fds[2], status;
+    char data[64] = {0};
+    if (os_pipe(fds)) return 0;
+    int ok = os_read(fds[0], data, 1) == OS_DEADLOCK;
+    for (int i = 0; ok && i < 4; i++)
+        ok = os_write(fds[1], data, sizeof(data)) == (long)sizeof(data);
+    if (ok) ok = os_write(fds[1], data, 1) == OS_DEADLOCK;
+    os_close(fds[0]);
+    os_close(fds[1]);
+    if (!ok || os_pipe(fds)) return 0;
+    /* The reader owns a write end but another process can still write. */
+    long child = os_fork();
+    if (!child) {
+        os_close(fds[0]);
+        os_sleep(20);
+        os_exit(os_write(fds[1], "x", 1) == 1 ? 0 : 1);
+    }
+    ok = child > 0 && os_read(fds[0], data, 1) == 1 && data[0] == 'x';
+    os_close(fds[0]);
+    os_close(fds[1]);
+    if (child < 0 || os_wait(&status) != child || status || !ok) return 0;
+    return wait_cycle(0) && wait_cycle(1);
+}
+
 static void run_capability(const struct capability *cap, const char *argument) {
     if (cap->confirmation_preview && !confirm_local_operation(cap->confirmation_preview)) return;
     switch (cap->action) {
     case READ_NOTE: read_note(argument); break;
     case LIST_DEMO: list_demo(); break;
+    case PIPE_TEST:
+        print_fd(1, pipe_test() ? "PASS pipe dependencies: empty, full, alternate writer, wait cycles\n" :
+                                  "FAIL pipe dependencies\n");
+        break;
+    case TASK_STATS:
+        if (os_info(3) < 0) failure("huginn", "task stats unavailable");
+        print_fd(1, "1=list 2=shell 3=display; next page limit: ");
+        if (next_pages) print_number(1, next_pages);
+        else print_fd(1, "auto");
+        print_fd(1, "\n");
+        break;
+    case TASK_BUDGET: set_budget(argument); break;
     case STATUS:
         if (os_info(0) < 0 || os_info(2) < 0) failure("huginn", "info failed");
         break;
@@ -718,31 +857,20 @@ static void run_relay_plan(const struct relay_plan *plan) {
     print_fd(2, "DUMBR Plan does not match a supported operation, its command type or its parameters.\n");
 }
 
-static void display_relay_text(const char *text) {
-    unsigned remaining = text_length(text);
-    while (remaining) {
-        unsigned chunk = remaining > 64 ? 64 : remaining;
-        if (print_bytes((const unsigned char *)text, chunk)) break;
-        remaining -= chunk;
-        text += chunk;
-    }
+static void display_text(const char *text, int code) {
+    struct text_stream stream = {0};
+    if (!print_utf8(&stream, (const unsigned char *)text, text_length(text), code))
+        print_utf8(&stream, 0, 0, code);
     print_fd(1, "\n");
+}
+
+static void display_relay_text(const char *text) {
+    display_text(text, 0);
 }
 
 static void display_code_draft(const char *language, const char *source) {
     print_fd(1, "Code draft ("); print_fd(1, language); print_fd(1, "):\n");
-    while (*source) {
-        if (*source == '\n') {
-            if (print_fd(1, "\n")) return;
-            source++;
-            continue;
-        }
-        unsigned count = 0;
-        while (count < 64 && source[count] && source[count] != '\n') count++;
-        if (print_escaped((const unsigned char *)source, count, 1)) return;
-        source += count;
-    }
-    print_fd(1, "\n");
+    display_text(source, 1);
 }
 
 /* Before an optional "--", accept explicit one-word FIELD=VALUE choices. */
@@ -885,7 +1013,37 @@ static void proxy_request(int hugr, const char *prompt) {
     }
 }
 
+#include "huginn_plan.h"
+
 static void dispatch(struct request request) {
+    if (request.action == LOCAL_CHAIN) { execute_chain(request.path); return; }
+    if (request.action == PLAN_TRACE) { show_chain(); return; }
+    if (request.action == MODEL) {
+        if (request.path) model_enabled = text_equal(request.path, "on");
+        print_fd(1, model_enabled ? "Local model on" : "Local model off");
+        print_fd(1, " approved="); print_number(1, model_accepted);
+        print_fd(1, " skipped="); print_number(1, model_skipped);
+        print_fd(1, " cancelled="); print_number(1, model_cancelled);
+        print_fd(1, "\n");
+        return;
+    }
+    if (model_enabled && (request.action == MODEL_QUERY || request.action == PROXY_HUGR)) {
+        int hugr = request.action == PROXY_HUGR;
+        const struct intent *match = predict_intent(request.path, hugr);
+        if (match) {
+            print_fd(1, "Local suggestion. No network request.\n");
+            /* Confirmation reuses line. Only the constant request survives. */
+            if (!confirm_local_operation(match->preview)) {
+                model_cancelled++;
+                return;
+            }
+            model_accepted++;
+            request = match->request;
+        } else {
+            model_skipped++;
+            if (!hugr) request.action = UNSUPPORTED;
+        }
+    }
     for (unsigned i = 0; i < sizeof(capabilities) / sizeof(capabilities[0]); i++) {
         if (capabilities[i].action != request.action) continue;
         run_capability(&capabilities[i], request.path);

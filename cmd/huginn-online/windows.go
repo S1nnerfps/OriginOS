@@ -70,6 +70,8 @@ func (p *sessionProvider) describeLive(request huginn.CloudRequest) []byte {
 		} else {
 			text += ". Live updates not confirmed. Open the display page and keep it visible for two seconds, then check again."
 		}
+	} else if p.window != nil && p.window.Vector != nil {
+		text = p.currentWindow + ". No live data feed. Playback is not confirmed."
 	} else if p.currentWindow != "" {
 		text = p.currentWindow + ". This window has no live source or automatic refresh."
 	}

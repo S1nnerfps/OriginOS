@@ -127,6 +127,14 @@ func serviceWait(h proc.Handle) bool {
 	child, e := processTable.WaitChild(h)
 	if e == proc.WouldBlock {
 		r.waiting = true
+		if wouldDeadlock(h) {
+			r.waiting, r.waitPending = false, false
+			frame, err := processTable.Frame(h)
+			check(err == proc.OK, "deadlock wait return")
+			frame.X[10] = ^uint64(0) - 1
+			schedulerUnmask(status)
+			return false
+		}
 		r.waitBlocks++
 		check(processTable.Sleep(h, h.PID) == proc.OK, "parent waits for child")
 		schedulerUnmask(status)

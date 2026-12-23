@@ -87,6 +87,8 @@ long os_seek(long fd, unsigned long position) {
 }
 
 /* Actual process and info syscalls are exercised in QEMU. */
+long os_task_fork(unsigned long kind, unsigned long pages) { (void)kind; (void)pages; assert(0); return -1; }
+long os_pipe(int fds[2]) { (void)fds; assert(0); return -1; }
 long os_fork(void) { assert(0); return -1; }
 long os_wait(int *status) { (void)status; assert(0); return -1; }
 long os_exec(const char *path, const char *const argv[]) { (void)path; (void)argv; assert(0); return -1; }
@@ -98,7 +100,23 @@ long os_display(long operation, unsigned long x, unsigned long y, unsigned long 
     assert(operation == DISPLAY_QUERY && !x && !y && !width && !height && !rgb);
     return -1;
 }
+static int mock_online;
+static unsigned wire_size;
+static char wire[128];
 long os_relay(long operation, void *buffer, unsigned long count) {
+    if (mock_online) {
+        if (operation == RELAY_AVAILABLE) return 0;
+        if (operation == RELAY_WRITE) {
+            assert(count <= sizeof(wire) - wire_size);
+            memcpy(wire + wire_size, buffer, count);
+            wire_size += count;
+            return (long)count;
+        }
+        const char quota[] = {1, RELAY_QUOTA, 0, 0, 0, 0};
+        assert(operation == RELAY_READ && count == sizeof(quota));
+        memcpy(buffer, quota, count);
+        return (long)count;
+    }
     assert(operation == RELAY_AVAILABLE && !buffer && !count);
     return -1;
 }
@@ -162,7 +180,80 @@ static void test_line_editor(void) {
     clear_output();
 }
 
+static void test_model_consent(void) {
+    mock_online = 1;
+    model_enabled = 1;
+    clear_output();
+    strcpy(line, "$h find the desgin note");
+    input = "no\n";
+    dispatch(parse(line));
+    assert(strstr(output, "Preview: read /demo/design-note") && !wire_size);
+    strcpy(line, "$h recover plan");
+    input = "no\n";
+    dispatch(parse(line));
+    assert(strstr(output, "Host request cancelled") && !wire_size);
+    strcpy(line, "$h recover plan");
+    input = "yes\n";
+    dispatch(parse(line));
+    const char payload[] = "{\"mode\":\"hugr\",\"prompt\":\"recover plan\"}";
+    assert(wire_size == 6 + sizeof(payload) - 1);
+    assert(!memcmp(wire + 6, payload, sizeof(payload) - 1));
+    assert(strstr(output, "Cloud quota exhausted"));
+    mock_online = model_enabled = 0;
+    model_skipped = model_cancelled = 0;
+    clear_output();
+}
+
+static void test_local_chain(void) {
+    check("$s plan", PLAN_TRACE, 0);
+    check("$h plan list demo files then read /demo/x", LOCAL_CHAIN, "list demo files then read /demo/x");
+    assert(!prepare_chain("list demo files then read /demo/../x"));
+    assert(!prepare_chain("list demo files then shutdown"));
+    assert(!prepare_chain("list demo files then read /demo/x then read /demo/y then read /demo/z then list demo files"));
+    assert(!prepare_chain("list demo files then read /demo/x then"));
+    assert(!prepare_chain("list demo files"));
+    model_enabled = 1;
+    assert(prepare_chain("帮我看看演示目录，然后把里面的设计说明读出来"));
+    assert(step_count == 2 && steps[0].cap->action == LIST_DEMO && !strcmp(steps[1].path, DESIGN_NOTE));
+    assert(!prepare_chain("帮我看看演示目录，然后不要看设计说明"));
+    assert(!prepare_chain("list demo files then show notes"));
+    assert(!prepare_chain("list demo files then show system status"));
+    next_pages = 1;
+    assert(prepare_chain("list demo files then list demo files"));
+    assert(steps[0].pages == 1 && !steps[1].pages);
+    strcpy(line, "$h list demo files then read /demo/abc");
+    input = "no\n";
+    dispatch(parse(line));
+    assert(next_pages == 1 && steps[1].state == CANCELLED && !strcmp(steps[1].path, "/demo/abc"));
+    assert(!opens && !wire_size);
+    size = FILE_LIMIT + 1;
+    memset(content, 'x', size);
+    input = "yes\n";
+    execute_chain("read /demo/release-note then list demo files");
+    assert(steps[0].result.outcome == RESULT_PARTIAL && steps[0].result.stage == STAGE_LIMIT);
+    assert(steps[1].state == SKIPPED && next_pages == 1 && opens == 1 && closes == 1);
+    opens = closes = size = offset = 0;
+    last_result = (struct operation_result){0};
+    next_pages = model_enabled = step_count = 0;
+    clear_output();
+}
+
 int main(void) {
+    test_local_chain();
+    test_model_consent();
+    assert(predict_intent("帮我看看发布说明", 1) == &intents[0]);
+    assert(predict_intent("FIND the desgin note", 1) == &intents[1]);
+    assert(predict_intent("list the demo files", 1) == &intents[2]);
+    assert(predict_intent("看看系统状态吧", 0) == &intents[3]);
+    assert(predict_intent("任务统计呢", 0) == &intents[4]);
+    assert(!predict_intent("发布说明还是设计说明", 1));
+    assert(!predict_intent("不要看看系统状态", 0));
+    assert(!predict_intent("show system status", 1));
+    assert(!predict_intent("show design notes", 0));
+    assert(!predict_intent("find /demo/design-note", 1));
+    assert(!predict_intent("show notes", 1));
+    assert(!predict_intent("run a game", 1));
+    assert(!predict_intent("delete the release note", 1));
     test_line_editor();
     check(" \t ", EMPTY, 0);
     check(" help ", HELP, 0);
@@ -176,6 +267,15 @@ int main(void) {
     check("$h list demo files extra", PROXY_HUGR, "list demo files extra");
     check("$h show the latest note", PROXY_HUGR, "show the latest note");
     check("$h read ../secret note", READ_NOTE, "../secret note");
+    check("$s pipe test", PIPE_TEST, 0);
+    check("$s tasks", TASK_STATS, 0);
+    check("$s budget 16", TASK_BUDGET, "16");
+    set_budget("16");
+    set_budget("65");
+    assert(next_pages == 16);
+    set_budget("auto");
+    assert(!next_pages);
+    clear_output();
     check("$s status", STATUS, 0);
     check("$seid status", STATUS, 0);
     check("$seid capabilities", CAPABILITY_LIST, 0);
@@ -239,6 +339,18 @@ int main(void) {
     char preview_json[] = "{\"preview\":\"A\\u001B\\u4E2D\\uD83D\\uDE42\"}";
     plan = relay_plan(0, preview_json);
     assert(plan.action == SUGGESTION && !strcmp(plan.text, "A\x1b\xe4\xb8\xad\xf0\x9f\x99\x82"));
+    display_relay_text(plan.text);
+    assert(!strcmp(output, "A\\x1B中🙂\n"));
+    clear_output();
+    display_relay_text("\xc2\x9b\xe2\x80\xae\xe4\xb8" "A\xf0\x9f");
+    assert(!strcmp(output, "\\xC2\\x9B\\xE2\\x80\\xAE\\xE4\\xB8" "A\\xF0\\x9F\n"));
+    clear_output();
+    char code_json[] = "{\"code\":{\"language\":\"js\",\"source\":\"\\t中\\uD83D\\uDE80\\\\xE4\\n文\"}}";
+    plan = relay_plan(0, code_json);
+    assert(plan.action == CODE_DRAFT);
+    display_code_draft(plan.operation, plan.text);
+    assert(!strcmp(output, "Code draft (js):\n\t中🚀\\xE4\n文\n"));
+    clear_output();
     char wrong_mode[] = "{\"preview\":\"unexpected\"}";
     assert(relay_plan(1, wrong_mode).action == INVALID_REPLY);
     char duplicate[] = "{\"plan\":{\"action\":\"demo.list\",\"action\":\"demo.list\",\"args\":{}}}";
@@ -280,6 +392,12 @@ int main(void) {
     assert(!strcmp(output, "A\\x0A\\x1B\\x0D\\x00\\x9B\\\\\n"));
     assert(opens == 1 && closes == 1 && offset == size);
 
+    clear_output();
+    const char *split = "0123456789中abcdefgh🚀";
+    size = (unsigned)strlen(split);
+    memcpy(content, split, size);
+    read_note(RELEASE_NOTE);
+    assert(!strcmp(output, "0123456789中abcdefgh🚀\n"));
     memset(content, 'x', sizeof(content));
     content[FILE_LIMIT] = 'Z';
     for (size = FILE_LIMIT; size <= sizeof(content); size++) {

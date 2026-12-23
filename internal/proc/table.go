@@ -85,11 +85,12 @@ type entry struct {
 // Table's zero value is ready. Do not copy or reset a live Table: handles and
 // borrowed pointers are tied to its identity. PIDs stop at uint64 max.
 type Table struct {
-	entries [MaxProcs]entry
-	lastPID uint64
-	cursor  uint16
-	current Handle
-	reaper  Handle
+	entries   [MaxProcs]entry
+	lastPID   uint64
+	cursor    uint16
+	current   Handle
+	reaper    Handle
+	owedRound bool
 }
 
 func (t *Table) lookup(h Handle) (*entry, Error) {
@@ -267,6 +268,7 @@ func (t *Table) Pick() (Handle, Error) {
 		e.state = Running
 		t.current = Handle{uint16(i), e.pid}
 		t.cursor = uint16((i + 1) % MaxProcs)
+		t.owedRound = false
 		return t.current, OK
 	}
 	return Handle{}, NoRunnable

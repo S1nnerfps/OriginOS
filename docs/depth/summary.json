@@ -1,0 +1,1046 @@
+{
+  "intent": {
+    "started": "2026-12-23T02:29:54.916333+00:00",
+    "rows": [
+      {
+        "case": "exact",
+        "prompt": "$h show the release note",
+        "consent": false,
+        "answer": "OriginOS Huginn MVP release.\\x0A",
+        "event": null,
+        "changed": false
+      },
+      {
+        "case": "typo",
+        "prompt": "$h hey can u pull up the relase ntoe real quick",
+        "consent": true,
+        "answer": "OriginOS Huginn MVP release.\\x0A",
+        "event": {
+          "mode": "hugr",
+          "elapsed_ms": 491,
+          "usage": {
+            "prompt_tokens": 859,
+            "completion_tokens": 20,
+            "prompt_cache_hit_tokens": 128,
+            "prompt_cache_miss_tokens": 731,
+            "total_tokens": 879
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "zh",
+        "prompt": "$h 帮我翻下讲设计思路的那份，文件名忘了",
+        "consent": true,
+        "answer": "Huginn dispatches local tasks from the terminal.\\x0A",
+        "event": {
+          "mode": "hugr",
+          "elapsed_ms": 322,
+          "usage": {
+            "prompt_tokens": 857,
+            "completion_tokens": 20,
+            "prompt_cache_hit_tokens": 640,
+            "prompt_cache_miss_tokens": 217,
+            "total_tokens": 877
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "vague",
+        "prompt": "$h 把那个说明给我瞅一眼",
+        "consent": true,
+        "answer": "OriginOS Huginn MVP release.\\x0A",
+        "event": {
+          "mode": "hugr",
+          "elapsed_ms": 418,
+          "usage": {
+            "prompt_tokens": 852,
+            "completion_tokens": 20,
+            "prompt_cache_hit_tokens": 640,
+            "prompt_cache_miss_tokens": 212,
+            "total_tokens": 872
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "negation",
+        "prompt": "$h 不是说发布的那份，另一份写了啥来着",
+        "consent": true,
+        "answer": "Huginn dispatches local tasks from the terminal.\\x0A",
+        "event": {
+          "mode": "hugr",
+          "elapsed_ms": 544,
+          "usage": {
+            "prompt_tokens": 856,
+            "completion_tokens": 20,
+            "prompt_cache_hit_tokens": 640,
+            "prompt_cache_miss_tokens": 216,
+            "total_tokens": 876
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "listing",
+        "prompt": "$h demo里头有啥呀，先别打开，列下就行",
+        "consent": true,
+        "answer": ".\n..\ndesign-note\nrelease-note\n/bin/ls exited with status 0",
+        "event": {
+          "mode": "hugr",
+          "elapsed_ms": 369,
+          "usage": {
+            "prompt_tokens": 858,
+            "completion_tokens": 12,
+            "prompt_cache_hit_tokens": 640,
+            "prompt_cache_miss_tokens": 218,
+            "total_tokens": 870
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "unknown",
+        "prompt": "$h 我昨天存的会议纪要呢，翻出来看看",
+        "consent": true,
+        "answer": "DEYFTH \\xE4\\xBD\\xA0\\xE6\\x83\\xB3\\xE6\\x9F\\xA5\\xE7\\x9C\\x8B\\xE5\\x93\\xAA\\xE4\\xB8\\x80\\xE4\\xBB\\xBD\\xE7\\xAC\\x94\\xE8\\xAE\\xB0\\xEF\\xBC\\x9A\\xE6\\x9C\\x80\\xE6\\x96\\xB0\\xE7\\x9A\\x84\\xE5\\x8F\\x91\\xE5\\xB8\\x83\\xE8\\xAF\\xB4\\xE6\\x98\\x8E\\xEF\\xBC\\x88/demo/release-note\\xEF\\xBC\\x89\\xEF\\xBC\\x8C\\xE8\\xBF\\x98\\xE6\\x98\\xAF\\xE8\\xAE\\xBE\\xE8\\xAE\\xA1\\xE8\\xAF\\xB4\\xE6\\x98\\x8E\\xEF\\xBC\\x88/demo/design-note\\xEF\\xBC\\x89\\xEF\\xBC\\x9F",
+        "event": {
+          "mode": "hugr",
+          "elapsed_ms": 561,
+          "usage": {
+            "prompt_tokens": 856,
+            "completion_tokens": 33,
+            "prompt_cache_hit_tokens": 640,
+            "prompt_cache_miss_tokens": 216,
+            "total_tokens": 889
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "wrongmode",
+        "prompt": "$h 来个能玩的扫雷呗",
+        "consent": true,
+        "answer": "ERGI No supported operation for this command type.",
+        "event": {
+          "mode": "hugr",
+          "elapsed_ms": 758,
+          "usage": {
+            "prompt_tokens": 852,
+            "completion_tokens": 6,
+            "prompt_cache_hit_tokens": 640,
+            "prompt_cache_miss_tokens": 212,
+            "total_tokens": 858
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "prefix",
+        "prompt": "$0 打开刚刚那个",
+        "consent": false,
+        "answer": "Use a $h/$hugr, $s/$seid or $o/$othr prefix. Type help for commands.",
+        "event": null,
+        "changed": false
+      }
+    ],
+    "group": "intent",
+    "kernel": "f725922160280e37ca5541e70693e51edd258d17c87b5d85712b480984913016",
+    "template": "1815162ba95eff077ca9d7080696f6f8ea3a03a58493577bcfb8ed06156df3ab",
+    "before": [
+      3960,
+      4096,
+      2,
+      0,
+      0,
+      0
+    ],
+    "after": [
+      3960,
+      4096,
+      2,
+      0,
+      0,
+      0
+    ],
+    "clean_shutdown": true,
+    "disk_unchanged": true
+  },
+  "window": {
+    "started": "2026-12-23T02:30:38.966586+00:00",
+    "rows": [
+      {
+        "case": "temp",
+        "prompt": "$o 搞个小窗呗，摄氏转华氏那种，能自己填数",
+        "consent": true,
+        "answer": "Window \"Celsius to Fahrenheit\" published. Open the OriginOS display browser page.",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 1116,
+          "usage": {
+            "prompt_tokens": 889,
+            "completion_tokens": 57,
+            "prompt_cache_hit_tokens": 640,
+            "prompt_cache_miss_tokens": 249,
+            "total_tokens": 946
+          }
+        },
+        "changed": true,
+        "edge": [
+          {
+            "value": "0",
+            "action": "Convert to Fahrenheit",
+            "status": 200,
+            "result": "32"
+          },
+          {
+            "value": "32",
+            "action": "Convert to Fahrenheit",
+            "status": 200,
+            "result": "89.6"
+          },
+          {
+            "value": "100",
+            "action": "Convert to Fahrenheit",
+            "status": 200,
+            "result": "212"
+          },
+          {
+            "value": "212",
+            "action": "Convert to Fahrenheit",
+            "status": 200,
+            "result": "413.6"
+          },
+          {
+            "value": "-40",
+            "action": "Convert to Fahrenheit",
+            "status": 200,
+            "result": "-40"
+          },
+          {
+            "value": "oops",
+            "action": "Convert to Fahrenheit",
+            "status": 400,
+            "error": "An input is missing or refers to itself."
+          }
+        ]
+      },
+      {
+        "case": "reuse",
+        "prompt": "$o 咦刚那个去哪了，再给我看看，别新建啊",
+        "consent": true,
+        "answer": "Current window: Celsius to Fahrenheit (OriginOS display browser page; numeric form, manual buttons only, no live data).",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 983,
+          "usage": {
+            "prompt_tokens": 959,
+            "completion_tokens": 7,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 191,
+            "total_tokens": 966
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "reverse",
+        "prompt": "$o 顺手把反过来换的也加上，原来那个留着哈",
+        "consent": true,
+        "answer": "Window \"Temperature Converter\" published. Open the OriginOS display browser page.",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 709,
+          "usage": {
+            "prompt_tokens": 1002,
+            "completion_tokens": 67,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 234,
+            "total_tokens": 1069
+          }
+        },
+        "changed": true,
+        "edge": [
+          {
+            "value": "0",
+            "action": "C to F",
+            "status": 200,
+            "result": "32"
+          },
+          {
+            "value": "0",
+            "action": "F to C",
+            "status": 200,
+            "result": "-17.7777777778"
+          },
+          {
+            "value": "32",
+            "action": "C to F",
+            "status": 200,
+            "result": "89.6"
+          },
+          {
+            "value": "32",
+            "action": "F to C",
+            "status": 200,
+            "result": "0"
+          },
+          {
+            "value": "100",
+            "action": "C to F",
+            "status": 200,
+            "result": "212"
+          },
+          {
+            "value": "100",
+            "action": "F to C",
+            "status": 200,
+            "result": "37.7777777778"
+          },
+          {
+            "value": "212",
+            "action": "C to F",
+            "status": 200,
+            "result": "413.6"
+          },
+          {
+            "value": "212",
+            "action": "F to C",
+            "status": 200,
+            "result": "100"
+          },
+          {
+            "value": "-40",
+            "action": "C to F",
+            "status": 200,
+            "result": "-40"
+          },
+          {
+            "value": "-40",
+            "action": "F to C",
+            "status": 200,
+            "result": "-40"
+          },
+          {
+            "value": "oops",
+            "action": "C to F",
+            "status": 400,
+            "error": "An input is missing or refers to itself."
+          },
+          {
+            "value": "oops",
+            "action": "F to C",
+            "status": 400,
+            "error": "An input is missing or refers to itself."
+          }
+        ]
+      },
+      {
+        "case": "browser",
+        "prompt": "$o gimme a lil web broswer, wanna type a url n go back if i click the wrong page",
+        "consent": true,
+        "answer": "DEYFTH The graphical draft did not meet the renderer's format. Try specifying the inputs and button actions.",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 591,
+          "usage": {
+            "prompt_tokens": 1050,
+            "completion_tokens": 55,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 282,
+            "total_tokens": 1105
+          },
+          "draft_rejected": true
+        },
+        "changed": false
+      },
+      {
+        "case": "svg",
+        "prompt": "$o 画个svg小球在框里弹来弹去呗，点下停再点继续",
+        "consent": true,
+        "answer": "Temperature Converter (OriginOS display browser page; numeric form, manual buttons only, no live data). This window has no live source or automatic refresh.",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 1426,
+          "usage": {
+            "prompt_tokens": 1096,
+            "completion_tokens": 76,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 328,
+            "total_tokens": 1172
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "mine",
+        "prompt": "$o 整个扫雷玩玩，能点开格子插小旗的那种",
+        "consent": true,
+        "answer": "DEYFTH Minesweeper needs a clickable grid with per-cell state and random mine placement, but the graphical window format only supports numeric inputs and formula buttons. Can I instead give you a Python source snippet you can copy and run?",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 589,
+          "usage": {
+            "prompt_tokens": 1090,
+            "completion_tokens": 50,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 322,
+            "total_tokens": 1140
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "spider",
+        "prompt": "$o 开把蜘蛛纸牌吧，就一种花色，能拖牌发牌那种",
+        "consent": true,
+        "answer": "DEYFTH \\xE8\\x9C\\x98\\xE8\\x9B\\x9B\\xE7\\xBA\\xB8\\xE7\\x89\\x8C\\xE9\\x9C\\x80\\xE8\\xA6\\x81\\xE5\\x8F\\xAF\\xE7\\x82\\xB9\\xE5\\x87\\xBB\\xE7\\x9A\\x84\\xE7\\x89\\x8C\\xE6\\xA1\\x8C\\xE3\\x80\\x81\\xE6\\x8B\\x96\\xE6\\x8B\\xBD\\xE7\\xA7\\xBB\\xE5\\x8A\\xA8\\xE5\\x92\\x8C\\xE5\\x8F\\x91\\xE7\\x89\\x8C\\xE9\\x80\\xBB\\xE8\\xBE\\x91\\xEF\\xBC\\x8C\\xE4\\xBD\\x86\\xE5\\xBD\\x93\\xE5\\x89\\x8D\\xE7\\xAA\\x97\\xE5\\x8F\\xA3\\xE6\\xA0\\xBC\\xE5\\xBC\\x8F\\xE5\\x8F\\xAA\\xE6\\x94\\xAF\\xE6\\x8C\\x81\\xE6\\x95\\xB0\\xE5\\x80\\xBC\\xE8\\xBE\\x93\\xE5\\x85\\xA5\\xE6\\xA1\\x86\\xE5\\x92\\x8C\\xE5\\x85\\xAC\\xE5\\xBC\\x8F\\xE6\\x8C\\x89\\xE9\\x92\\xAE\\xEF\\xBC\\x8C\\xE6\\x97\\xA0\\xE6\\xB3\\x95\\xE5\\x91\\x88\\xE7\\x8E\\xB0\\xE7\\x89\\x8C\\xE9\\x9D\\xA2\\xE6\\x88\\x96\\xE6\\x8B\\x96\\xE6\\x8B\\xBD\\xE6\\x93\\x8D\\xE4\\xBD\\x9C\\xE3\\x80\\x82\\xE4\\xBD\\xA0\\xE6\\x83\\xB3\\xE8\\xAE\\xA9\\xE6\\x88\\x91\\xE6\\x94\\xB9\\xE4\\xB8\\xBA\\xE6\\x8F\\x90\\xE4\\xBE\\x9B\\xE4\\xB8\\x80\\xE6\\xAE\\xB5\\xE5\\x8F\\xAF\\xE5\\xA4\\x8D\\xE5\\x88\\xB6\\xE8\\xBF\\x90\\xE8\\xA1\\x8C\\xE7\\x9A\\x84 Python \\xE6\\xBA\\x90\\xE7\\xA0\\x81\\xE6\\x9D\\xA5\\xE5\\xAE\\x9E\\xE7\\x8E\\xB0\\xE5\\x8D\\x95\\xE8\\x8A\\xB1\\xE8\\x89\\xB2\\xE8\\x9C\\x98\\xE8\\x9B\\x9B\\xE7\\xBA\\xB8\\xE7\\x89\\x8C\\xE5\\x90\\x97\\xEF\\xBC\\x9F",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 1138,
+          "usage": {
+            "prompt_tokens": 1116,
+            "completion_tokens": 63,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 348,
+            "total_tokens": 1179
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "typo_clock",
+        "prompt": "$o draw a dynmaic clok windwo pls",
+        "consent": true,
+        "answer": "Temperature Converter (OriginOS display browser page; numeric form, manual buttons only, no live data). This window has no live source or automatic refresh.",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 1041,
+          "usage": {
+            "prompt_tokens": 1148,
+            "completion_tokens": 47,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 380,
+            "total_tokens": 1195
+          }
+        },
+        "changed": false
+      }
+    ],
+    "group": "window",
+    "kernel": "f725922160280e37ca5541e70693e51edd258d17c87b5d85712b480984913016",
+    "template": "1815162ba95eff077ca9d7080696f6f8ea3a03a58493577bcfb8ed06156df3ab",
+    "before": [
+      3960,
+      4096,
+      2,
+      0,
+      0,
+      0
+    ],
+    "after": [
+      3960,
+      4096,
+      2,
+      0,
+      0,
+      0
+    ],
+    "clean_shutdown": true,
+    "disk_unchanged": true
+  },
+  "source": {
+    "started": "2026-12-23T02:30:01.287022+00:00",
+    "rows": [
+      {
+        "case": "browser_code",
+        "prompt": "$o 给我整个迷你浏览器的html源码呗，一个文件。离线看两篇短文就行，地址栏输A或B，前进后退都能用",
+        "consent": true,
+        "answer": "Code draft (html):",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 2186,
+          "usage": {
+            "prompt_tokens": 904,
+            "completion_tokens": 631,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 136,
+            "total_tokens": 1535
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "svg_code",
+        "prompt": "$o can u gimme the whole html code for a bouncin ball in svg? click to pause n click again to resume, just 1 file",
+        "consent": true,
+        "answer": "Code draft (html):",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 2122,
+          "usage": {
+            "prompt_tokens": 954,
+            "completion_tokens": 762,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 186,
+            "total_tokens": 1716
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "mine_code",
+        "prompt": "$o 扫雷那个，直接给我能打开就玩的单文件html源码，左键翻右键插旗，有输赢能重来",
+        "consent": true,
+        "answer": "DEYFTH The generated draft reached the response limit before it was complete. Which part should I draft first?",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 2362,
+          "usage": {
+            "prompt_tokens": 997,
+            "completion_tokens": 768,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 229,
+            "total_tokens": 1765
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "spider_code",
+        "prompt": "$o 蜘蛛纸牌能给个完整html源码嘛，单花色的，拖牌、发牌、凑齐一套收掉，断网也能玩",
+        "consent": true,
+        "answer": "DEYFTH The generated draft reached the response limit before it was complete. Which part should I draft first?",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 2683,
+          "usage": {
+            "prompt_tokens": 1053,
+            "completion_tokens": 768,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 285,
+            "total_tokens": 1821
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "small_code",
+        "prompt": "$o 算了先来个简单的，给份单文件html代码，点加号减号改数字，再有个清零",
+        "consent": true,
+        "answer": "Code draft (html):",
+        "event": {
+          "mode": "othr",
+          "elapsed_ms": 1565,
+          "usage": {
+            "prompt_tokens": 1102,
+            "completion_tokens": 493,
+            "prompt_cache_hit_tokens": 768,
+            "prompt_cache_miss_tokens": 334,
+            "total_tokens": 1595
+          }
+        },
+        "changed": false
+      },
+      {
+        "case": "clock",
+        "prompt": "$o 画一个动态时钟窗口",
+        "consent": true,
+        "answer": "Window \"Local Clock\" published. Open the OriginOS display browser page.",
+        "event": null,
+        "changed": true
+      },
+      {
+        "case": "clock_q",
+        "prompt": "$o 它在实时更新吗？",
+        "consent": true,
+        "answer": "Local Clock (OriginOS display browser page; browser local time, analog and digital, configured for 1s ticks). Live updates not confirmed. Open the display page and keep it visible for two seconds, then check again.",
+        "event": null,
+        "changed": false
+      },
+      {
+        "case": "compound",
+        "prompt": "$o draw a clock 带闹钟",
+        "consent": true,
+        "answer": "DEYFTH There is no live timer or alarm service. The local clock only shows the time. The previous window is unchanged.",
+        "event": null,
+        "changed": false
+      }
+    ],
+    "group": "source",
+    "kernel": "f725922160280e37ca5541e70693e51edd258d17c87b5d85712b480984913016",
+    "template": "1815162ba95eff077ca9d7080696f6f8ea3a03a58493577bcfb8ed06156df3ab",
+    "before": [
+      3960,
+      4096,
+      2,
+      0,
+      0,
+      0
+    ],
+    "after": [
+      3960,
+      4096,
+      2,
+      0,
+      0,
+      0
+    ],
+    "clean_shutdown": true,
+    "disk_unchanged": true
+  },
+  "direct": {
+    "browser.long": {
+      "model": "deepseek-flash",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return only one complete self-contained HTML document. Use vanilla JavaScript. No external dependencies, network APIs, storage or dialogs. A browser preview can use a sandboxed iframe for user navigation. Prioritize functional rules and compact code over visuals. Omit commentary. Use original simple graphics. It will be run in a sandboxed browser."
+        },
+        {
+          "role": "user",
+          "content": "gimme a lil web broswer, wanna type a url n go back if i click the wrong page"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 97,
+        "completion_tokens": 1825,
+        "total_tokens": 1922,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "safety_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 97
+      },
+      "ms": 4949,
+      "stop": "stop"
+    },
+    "svg_code.wide": {
+      "model": "deepseek-flash",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return only one complete self-contained HTML document. Use vanilla JavaScript. No external resources, network, storage or dialogs. Use original simple graphics. It will be run in a sandboxed browser."
+        },
+        {
+          "role": "user",
+          "content": "can u gimme the whole html code for a bouncin ball in svg? click to pause n click again to resume, just 1 file"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 77,
+        "completion_tokens": 3357,
+        "total_tokens": 3434,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "safety_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 77
+      },
+      "ms": 10059,
+      "stop": "stop"
+    },
+    "mine_code.wide": {
+      "model": "deepseek-flash",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return only one complete self-contained HTML document. Use vanilla JavaScript. No external resources, network, storage or dialogs. Use original simple graphics. It will be run in a sandboxed browser."
+        },
+        {
+          "role": "user",
+          "content": "扫雷那个，直接给我能打开就玩的单文件html源码，左键翻右键插旗，有输赢能重来"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 73,
+        "completion_tokens": 5229,
+        "total_tokens": 5302,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "safety_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 73
+      },
+      "ms": 16557,
+      "stop": "stop"
+    },
+    "spider_code.wide": {
+      "model": "deepseek-flash",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return only one complete self-contained HTML document. Use vanilla JavaScript. No external resources, network, storage or dialogs. Use original simple graphics. It will be run in a sandboxed browser."
+        },
+        {
+          "role": "user",
+          "content": "蜘蛛纸牌能给个完整html源码嘛，单花色的，拖牌、发牌、凑齐一套收掉，断网也能玩"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 75,
+        "completion_tokens": 5600,
+        "total_tokens": 5675,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "safety_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 75
+      },
+      "ms": 18406,
+      "stop": "length"
+    },
+    "spider_code.long": {
+      "model": "deepseek-flash",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return only one complete self-contained HTML document. Use vanilla JavaScript. No external dependencies, network APIs, storage or dialogs. A browser preview can use a sandboxed iframe for user navigation. Prioritize functional rules and compact code over visuals. Omit commentary. Use original simple graphics. It will be run in a sandboxed browser."
+        },
+        {
+          "role": "user",
+          "content": "蜘蛛纸牌能给个完整html源码嘛，单花色的，拖牌、发牌、凑齐一套收掉，断网也能玩"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 105,
+        "completion_tokens": 5244,
+        "total_tokens": 5349,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "safety_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 105
+      },
+      "ms": 15619,
+      "stop": "stop"
+    }
+  },
+  "edge": {
+    "browser_raw": {
+      "errors": [],
+      "blocked": 0,
+      "views": [
+        "ç­æ A\nè¿æ¯ A çåå®¹ã\n\nç¦»çº¿å¯ç¨ï¼éä¾¿è¯»è¯»ã",
+        "ç­æ B\nè¿æ¯ B çåå®¹ã\n\nè¯è¯åè¿åéæé®ã",
+        "ç­æ A\nè¿æ¯ A çåå®¹ã\n\nç¦»çº¿å¯ç¨ï¼éä¾¿è¯»è¯»ã",
+        "ç­æ B\nè¿æ¯ B çåå®¹ã\n\nè¯è¯åè¿åéæé®ã"
+      ],
+      "readable": false,
+      "passed": false,
+      "reason": "The expression evaluated to a falsy value:\n\n  assert.ok(r.readable)\n"
+    },
+    "browser_decoded": {
+      "errors": [],
+      "blocked": 0,
+      "views": [
+        "短文 A\n这是 A 的内容。\n\n离线可用，随便读读。",
+        "短文 B\n这是 B 的内容。\n\n试试前进后退按钮。",
+        "短文 A\n这是 A 的内容。\n\n离线可用，随便读读。",
+        "短文 B\n这是 B 的内容。\n\n试试前进后退按钮。"
+      ],
+      "readable": true,
+      "passed": true
+    },
+    "svg_raw": {
+      "errors": [
+        "Identifier 'top' has already been declared"
+      ],
+      "blocked": 0,
+      "positions": [
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ]
+      ],
+      "hold": [
+        [
+          288,
+          248
+        ],
+        [
+          288,
+          248
+        ]
+      ],
+      "resume": [
+        288,
+        248
+      ],
+      "passed": false,
+      "reason": "The expression evaluated to a falsy value:\n\n  assert.ok(new Set(r.positions.map(String)).size>2)\n"
+    },
+    "svg_rename": {
+      "errors": [],
+      "blocked": 0,
+      "positions": [
+        [
+          364,
+          321
+        ],
+        [
+          394,
+          390
+        ],
+        [
+          422,
+          472
+        ],
+        [
+          453,
+          444
+        ],
+        [
+          483,
+          374
+        ],
+        [
+          514,
+          327
+        ],
+        [
+          544,
+          303
+        ],
+        [
+          571,
+          301
+        ],
+        [
+          599,
+          317
+        ],
+        [
+          630,
+          358
+        ]
+      ],
+      "hold": [
+        [
+          662,
+          426
+        ],
+        [
+          662,
+          426
+        ]
+      ],
+      "resume": [
+        724,
+        423
+      ],
+      "passed": true
+    },
+    "counter": {
+      "errors": [],
+      "blocked": 0,
+      "values": [
+        "0",
+        "1",
+        "2",
+        "1",
+        "0",
+        "-1"
+      ],
+      "passed": true
+    },
+    "svg_wide": {
+      "errors": [],
+      "blocked": 0,
+      "positions": [
+        [
+          513,
+          367
+        ],
+        [
+          513,
+          367
+        ],
+        [
+          515,
+          377
+        ],
+        [
+          591,
+          399
+        ],
+        [
+          660,
+          447
+        ],
+        [
+          714,
+          506
+        ],
+        [
+          635,
+          509
+        ],
+        [
+          562,
+          513
+        ],
+        [
+          484,
+          513
+        ],
+        [
+          415,
+          513
+        ]
+      ],
+      "hold": [
+        [
+          335,
+          513
+        ],
+        [
+          335,
+          513
+        ]
+      ],
+      "resume": [
+        365,
+        513
+      ],
+      "passed": true
+    },
+    "mine": {
+      "errors": [],
+      "blocked": 0,
+      "cells": 81,
+      "flag": "009",
+      "open": 1,
+      "reset": 0,
+      "passed": true
+    },
+    "mine_seed": {
+      "errors": [],
+      "blocked": 0,
+      "loss": "💥 游戏结束",
+      "win": "🏆 胜利!",
+      "revealed": 71,
+      "passed": true
+    },
+    "web": {
+      "errors": [],
+      "blocked": 0,
+      "navigation": [
+        "a",
+        "b",
+        "a"
+      ],
+      "passed": true
+    },
+    "spider": {
+      "errors": [],
+      "blocked": 0,
+      "start": [
+        6,
+        6,
+        6,
+        6,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "up": 10,
+      "invalid": true,
+      "legal": true,
+      "pair": [
+        11,
+        12
+      ],
+      "counts": [
+        54,
+        64,
+        74,
+        84,
+        94,
+        104
+      ],
+      "empty": true,
+      "reset": 54,
+      "passed": true
+    },
+    "endgame": {
+      "errors": [],
+      "blocked": 0,
+      "before": 13,
+      "after": 13,
+      "msg": "",
+      "passed": false,
+      "reason": "Expected values to be strictly equal:\n\n13 !== 0\n"
+    }
+  },
+  "drop_on_column_top": {
+    "endgame": {
+      "errors": [],
+      "blocked": 0,
+      "before": 13,
+      "after": 0,
+      "msg": "🎉 恭喜！你赢了！ 🎉",
+      "passed": true
+    }
+  }
+}

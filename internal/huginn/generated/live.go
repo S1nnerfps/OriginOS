@@ -19,11 +19,19 @@ const (
 	LocalClock
 	UnsupportedLive
 	InspectLive
+	VectorScene
 )
 
 var (
+	explicitCode = regexp.MustCompile(`源码|源程序|html代码|写.{0,6}代码|\b(html|js|javascript|svg) code\b|\bcode (for|to|of)\b`)
+	// Correct display vocabulary only. Never rewrite the original prompt,
+	// user filenames or the contents of generated code.
+	clockSpelling = regexp.MustCompile(`\b(dynmaic|dnyamic|clok|clcok|clockk|windwo|winodw|pls|plz)\b`)
+	spellings     = map[string]string{"dynmaic": "dynamic", "dnyamic": "dynamic", "clok": "clock", "clcok": "clock", "clockk": "clock", "windwo": "window", "winodw": "window", "pls": "please", "plz": "please"}
+	bouncing      = regexp.MustCompile(`弹来弹去|弹跳|来回弹|蹦来蹦去|\bbounc(e|ing|in)\b`)
+	ball          = regexp.MustCompile(`小球|圆球|\b(ball|svg)\b`)
 	words         = regexp.MustCompile(`[a-z0-9]+|[\p{Han}]+|[\pL\pN]+`)
-	sourceRequest = regexp.MustCompile(`\b(source code|source for|code for|write code|generate code|snippet|program in|dynamic programming|write (a |an )?(python|javascript))\b|动态规划|源代码|代码示例`)
+	sourceRequest = regexp.MustCompile(`\b(source code|source for|code for|write code|generate code|snippet|program in|write (a |an )?(python|javascript))\b|源代码|代码示例`)
 	explanation   = regexp.MustCompile(`^(explain|define|describe the meaning of|what is a |what is an )`)
 	live          = regexp.MustCompile(`\b(real ?time|live|dynamic|animat(e|ed|ion)|ticking|ticks|stopwatch|countdown|timer|alarm|streaming|` +
 		`(auto(matic(ally)?)?|continuously) ?(updat|refresh|tick|sync)\w*|(updat|refresh)\w* (automatically|on its own|continuously|by itself|itself)|` +
@@ -49,6 +57,12 @@ func normalize(s string) string {
 	return strings.Join(words.FindAllString(strings.ToLower(s), -1), " ")
 }
 
+// RequestsCode shares the same vocabulary with the intent parser.
+func RequestsCode(prompt string) bool {
+	text := normalize(prompt)
+	return sourceRequest.MatchString(text) || explicitCode.MatchString(text)
+}
+
 // Classify recognizes a small set of English and Chinese requests. Only
 // deliver a local clock if it covers the entire request.
 func Classify(prompt string) Intent {
@@ -58,9 +72,10 @@ func Classify(prompt string) Intent {
 		}
 	}
 	text := normalize(prompt)
-	if sourceRequest.MatchString(text) || explanation.MatchString(text) {
+	if RequestsCode(prompt) || explanation.MatchString(text) || strings.Contains(text, "动态规划") || strings.Contains(text, "dynamic programming") {
 		return Other
 	}
+	text = clockSpelling.ReplaceAllStringFunc(text, func(s string) string { return spellings[s] })
 	// An explicit external source must never be answered using the previous
 	// window's clock, even when phrased as a follow-up question.
 	if (telemetry.MatchString(text) && (!staticMath.MatchString(text) || live.MatchString(text))) ||
@@ -72,6 +87,9 @@ func Classify(prompt string) Intent {
 	}
 	if zhInspect.MatchString(prompt) {
 		return InspectLive
+	}
+	if vectorRequest(text) && !period.MatchString(prompt) {
+		return VectorScene
 	}
 	if zhLive.MatchString(strings.ReplaceAll(text, "时钟夹角", "")) {
 		return UnsupportedLive
@@ -131,7 +149,7 @@ func ClaimsLive(text string) bool {
 // Check user-visible promises independently of the prompt. A model can add
 // unsupported behavior to an otherwise ordinary numerical request.
 func (w Window) PromisesLive() bool {
-	if ClaimsLive(w.Title) || Classify(w.Title) != Other {
+	if kind := Classify(w.Title); ClaimsLive(w.Title) || (kind != Other && kind != VectorScene) {
 		return true
 	}
 	for _, action := range w.Actions {

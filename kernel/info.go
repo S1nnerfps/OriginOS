@@ -27,6 +27,9 @@ func systemInfo(kind uint64) uint64 {
 		puts(" pipes=")
 		number(uint64(p.Pipes))
 		puts("\n")
+	case 3:
+		printTaskStats()
+		printDependencies()
 	default:
 		return ^uint64(0)
 	}

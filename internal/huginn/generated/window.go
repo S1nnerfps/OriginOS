@@ -28,6 +28,7 @@ type Action struct {
 // Window is the renderer contract. Only the local planner can attach a clock.
 // Decode intentionally accepts the narrower numeric form schema from providers.
 type Window struct {
+	Vector   *Vector  `json:"vector,omitempty"`
 	Title    string   `json:"title"`
 	Inputs   []Input  `json:"inputs"`
 	Actions  []Action `json:"actions"`
@@ -67,6 +68,7 @@ func Decode(data []byte) (*Window, error) {
 	}
 	var reply struct {
 		Window *struct {
+			Vector  *Vector  `json:"vector,omitempty"`
 			Title   string   `json:"title"`
 			Inputs  []Input  `json:"inputs"`
 			Actions []Action `json:"actions"`
@@ -78,6 +80,12 @@ func Decode(data []byte) (*Window, error) {
 		return nil, errWindow
 	}
 	source := reply.Window
+	if source.Vector != nil {
+		if !ValidTitle(source.Title) || external.MatchString(strings.ToLower(source.Title)) || !source.Vector.valid() || len(source.Inputs) > 0 || len(source.Actions) > 0 {
+			return nil, errWindow
+		}
+		return &Window{Title: source.Title, Vector: source.Vector, Inputs: []Input{}, Actions: []Action{}}, nil
+	}
 	window := Window{Title: source.Title, Inputs: source.Inputs, Actions: source.Actions}
 	if !ValidTitle(window.Title) || len(window.Inputs) > 6 || len(window.Actions) == 0 || len(window.Actions) > 12 {
 		return nil, errWindow

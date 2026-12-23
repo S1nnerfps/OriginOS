@@ -26,6 +26,10 @@
 #define SYS_INFO 22
 #define SYS_RELAY 23
 #define SYS_DISPLAY 24
+#define SYS_TASK_FORK 25
+#define TASK_LIST 1
+#define TASK_SHELL 2
+#define TASK_DISPLAY 3
 
 #define RELAY_AVAILABLE 0
 #define RELAY_READ 1
@@ -44,7 +48,10 @@
 #define O_TRUNC 1024
 
 #ifndef __ASSEMBLER__
-/* RV64 LP64 ABI. Errors return -1; no errno, signals, or hosted libc. */
+/* RV64 LP64 ABI. Errors normally return -1. A pipe read/write or wait
+   that would close a dependency cycle returns OS_DEADLOCK without sleeping.
+   No errno, signals, or hosted libc. */
+#define OS_DEADLOCK (-2L)
 long os_getpid(void);
 __attribute__((noreturn)) void os_exit(long status);
 long os_yield(void);
@@ -53,6 +60,8 @@ long os_sleep(unsigned long milliseconds);
    fork returns zero in the child and its PID in the parent. */
 long os_exec(const char *path, const char *const argv[]);
 long os_fork(void);
+/* Verified Huginn only. Page limit 0 selects the kernel default. */
+long os_task_fork(unsigned long kind, unsigned long pages);
 long os_wait(int *status);
 long os_pipe(int fds[2]);
 /* The kernel accepts at most 64 bytes per read or write. Loop on short

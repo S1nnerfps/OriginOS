@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Forward the interactive console and retain bounded diagnostic events on the host."""
+from plan_view import PlanView
 import fcntl
 import hashlib
 import json
@@ -56,6 +57,7 @@ def open_log(directory):
 
 class Events:
     def __init__(self, stream):
+        self.view = PlanView(os.environ.get("ORIGIN_PLAN_VIEW"))
         self.stream = stream
         self.line = bytearray()
         self.long_line = False
@@ -80,6 +82,8 @@ class Events:
                 self.long_line = True
 
     def inspect(self, line):
+        if self.view.path:
+            self.view.inspect(line)
         for event, pattern in EVENTS.items():
             if pattern.fullmatch(line):
                 if self.stream.tell() < DETAIL_LIMIT:

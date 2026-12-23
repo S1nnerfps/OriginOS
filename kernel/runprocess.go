@@ -36,12 +36,17 @@ func launchELF(id uint8) (proc.Handle, bool) {
 func runUserProcesses(deadline uint64) bool {
 	processPreemptEnabled = true
 	success := true
+	var hint proc.Handle
 	for processTable.Stats().Free != proc.MaxProcs {
 		check(deadline == 0 || !sleepDue(clockCounts(), deadline), "user scheduler deadline")
 		status := schedulerMask()
 		wakeExpired()
 		wakeConsole()
-		h, e := processTable.Pick()
+		h, preferred, e := processTable.PickWithHint(hint)
+		hint = proc.Handle{}
+		if preferred {
+			taskStats.boosts++
+		}
 		if e == proc.NoRunnable {
 			check(processTable.Stats().Sleeping > 0, "scheduler idle has sleepers")
 			riscv.Asm("wfi")
@@ -77,12 +82,25 @@ func runUserProcesses(deadline uint64) bool {
 		case 5:
 			sleepCurrent(h)
 		case 6:
-			if !replaceELF(h, execTarget, 64) {
+			kind, limit := r.taskKind, 64
+			if kind != 0 {
+				limit = r.allocationLimit
+			}
+			if !replaceELF(h, execTarget, limit) {
 				r.execFailures++
 				frame, _ = processTable.Frame(h)
 				frame.X[10] = ^uint64(0)
+				if kind != 0 {
+					taskStats.execFailed++
+				}
+			} else if kind != 0 {
+				r.taskKind = kind
+				taskStats.observe(kind, r.count)
 			}
 			check(processTable.Yield(h) == proc.OK, "scheduler exec yield")
+		case 10: // Verified task fork, including its resource check, is one scheduler event.
+			hint = dispatchTask(h, frame)
+			check(processTable.Yield(h) == proc.OK, "scheduler task yield")
 		case 7:
 			if _, ok := forkProcess(h, 64); !ok {
 				frame, _ = processTable.Frame(h)
@@ -121,6 +139,9 @@ func runUserProcesses(deadline uint64) bool {
 					hex(r.faultCause)
 					puts("\n")
 				}
+			}
+			if r.taskKind != 0 {
+				taskStats.finished++
 			}
 			finishFamilyProcess(h, processExitCode)
 		default:

@@ -51,9 +51,8 @@ func matchesRelayImage(image []byte, start, end *[0]byte) bool {
 // Compare the exact disk bytes that will be loaded, and never inherit relay
 // access through fork. Only the boot init can delegate one exec to its child.
 func diskELFRelayRole(h proc.Handle, image []byte) relayRole {
-	if !relayEnabled {
-		return relayUnprivileged
-	}
+	// Task authorization also needs the verified image identity offline.
+	// relayCall separately checks that a live relay is enabled.
 	path := unsafe.String(&execPath[0], execPathLength)
 	previous := &processRecords[h.Slot]
 	if h.PID == 1 && previous.handle.PID == 0 && path == "/sbin/init" &&

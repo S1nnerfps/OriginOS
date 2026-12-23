@@ -138,3 +138,34 @@ func TestCancellationAndRedirect(t *testing.T) {
 		t.Fatalf("redirect: %v", err)
 	}
 }
+
+func TestProgramBudgetAndTruncation(t *testing.T) {
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		var body chatRequest
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body.MaxTokens != ProgramTokens || body.Messages[0].Content != programInstructions {
+			t.Error("wrong program contract")
+		}
+		fmt.Fprint(w, `{"choices":[{"finish_reason":"length","message":{"content":"partial"}}],"usage":{"completion_tokens":12288}}`)
+	})
+	client.interactive = true
+	data, u, err := client.CompleteProgram(t.Context(), huginn.CloudRequest{Mode: huginn.Othr}, Conversation{})
+	if data != nil || !errors.Is(err, ErrTruncated) || u == nil || u.CompletionTokens != ProgramTokens {
+		t.Fatal("truncation not rejected", err)
+	}
+	if _, _, err = client.CompleteProgram(t.Context(), huginn.CloudRequest{Mode: huginn.Hugr}, Conversation{}); !errors.Is(err, huginn.ErrRejected) {
+		t.Fatal("mode leaked")
+	}
+}
+
+func TestSourceUnicode(t *testing.T) {
+	for _, s := range []string{`"中🚀"`, `"\ud83d\ude80"`, `"\\ud800"`, `"\\xE4"`, `"\ufffd"`} {
+		if !validUnicode([]byte(s)) {
+			t.Error(s)
+		}
+	}
+	for _, s := range []string{`"\ud800"`, `"\udfff"`, `"\ud800\u0041"`, "\"\xff\""} {
+		if validUnicode([]byte(s)) {
+			t.Error("lossy input accepted")
+		}
+	}
+}

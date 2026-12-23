@@ -9,10 +9,13 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"originos/internal/huginn"
+	"originos/internal/huginn/intent"
 )
 
 const (
@@ -105,10 +108,10 @@ func (c *Client) Reply(ctx context.Context, request huginn.CloudRequest) ([]byte
 // Complete also returns usage when reported by DeepSeek, even for an incomplete
 // completion. The caller can track usage without sharing mutable per-call state.
 func (c *Client) Complete(ctx context.Context, request huginn.CloudRequest) ([]byte, *Usage, error) {
-	return c.complete(ctx, request, Conversation{})
+	return c.complete(ctx, request, Conversation{}, false)
 }
 
-func (c *Client) complete(ctx context.Context, request huginn.CloudRequest, conversation Conversation) ([]byte, *Usage, error) {
+func (c *Client) complete(ctx context.Context, request huginn.CloudRequest, conversation Conversation, program bool) ([]byte, *Usage, error) {
 	if request.Mode != huginn.Hugr && request.Mode != huginn.Othr {
 		return nil, nil, huginn.ErrRejected
 	}
@@ -124,8 +127,17 @@ func (c *Client) complete(ctx context.Context, request huginn.CloudRequest, conv
 		return nil, nil, err
 	}
 	instructions := c.instructions
-	if c.interactive && request.Mode == huginn.Othr {
-		instructions += windowPresetInstructions(request)
+	budget := MaxOutputTokens
+	if program {
+		instructions = programInstructions
+		budget = ProgramTokens
+	} else if c.interactive && request.Mode == huginn.Othr {
+		if intent.Parse(request).Object == intent.Vector {
+			instructions = vectorInstructions
+			budget = 3072
+		} else {
+			instructions += windowPresetInstructions(request)
+		}
 	}
 	body, err := json.Marshal(chatRequest{
 		Model: c.model,
@@ -135,7 +147,7 @@ func (c *Client) complete(ctx context.Context, request huginn.CloudRequest, conv
 		},
 		ResponseFormat: typedOption{Type: "json_object"},
 		Thinking:       typedOption{Type: "disabled"},
-		MaxTokens:      MaxOutputTokens,
+		MaxTokens:      budget,
 	})
 	if err != nil {
 		return nil, nil, err
@@ -163,7 +175,7 @@ func (c *Client) complete(ctx context.Context, request huginn.CloudRequest, conv
 		return nil, nil, errors.New("DeepSeek response exceeds the size limit")
 	}
 	var completion chatResponse
-	if err := json.Unmarshal(raw, &completion); err != nil {
+	if !validUnicode(raw) || json.Unmarshal(raw, &completion) != nil {
 		return nil, nil, errors.New("invalid DeepSeek response envelope")
 	}
 	if len(completion.Choices) != 1 {
@@ -176,6 +188,9 @@ func (c *Client) complete(ctx context.Context, request huginn.CloudRequest, conv
 	case "insufficient_system_resource":
 		return nil, completion.Usage, huginn.ErrUnavailable
 	case "length":
+		if program {
+			return nil, completion.Usage, ErrTruncated
+		}
 		if c.interactive && request.Mode == huginn.Othr {
 			return []byte(`{"question":"The generated draft reached the response limit before it was complete. Which part should I draft first?"}`), completion.Usage, nil
 		}
@@ -185,7 +200,7 @@ func (c *Client) complete(ctx context.Context, request huginn.CloudRequest, conv
 		return nil, completion.Usage, errors.New("DeepSeek completion ended before a usable result")
 	}
 	content := bytes.TrimSpace([]byte(choice.Message.Content))
-	if len(content) == 0 || len(content) > huginn.MaxReplyBytes || content[0] != '{' || !json.Valid(content) {
+	if len(content) == 0 || len(content) > huginn.MaxReplyBytes || content[0] != '{' || !json.Valid(content) || !validUnicode(content) {
 		return nil, completion.Usage, errors.New("DeepSeek did not return a bounded JSON object")
 	}
 	return content, completion.Usage, nil
@@ -213,4 +228,42 @@ func transportError(ctx context.Context, err error) error {
 	}
 	// Avoid including URLs, response bodies, or credentials in diagnostic output.
 	return huginn.ErrUnavailable
+}
+
+// encoding/json silently substitutes U+FFFD for invalid UTF-8 or a lone
+// surrogate. Check both JSON layers before decoding a source attachment.
+// Skip escaped backslashes so a literal "\uD800" in source survives.
+func validUnicode(data []byte) bool {
+	if !utf8.Valid(data) {
+		return false
+	}
+	for i := 0; i < len(data); i++ {
+		if data[i] != '\\' {
+			continue
+		}
+		i++
+		if i >= len(data) || data[i] != 'u' {
+			continue
+		}
+		if i+4 >= len(data) {
+			return false
+		}
+		n, err := strconv.ParseUint(string(data[i+1:i+5]), 16, 16)
+		if err != nil {
+			return false
+		}
+		i += 4
+		if n < 0xd800 || n > 0xdfff {
+			continue
+		}
+		if n >= 0xdc00 || i+6 >= len(data) || data[i+1] != '\\' || data[i+2] != 'u' {
+			return false
+		}
+		low, err := strconv.ParseUint(string(data[i+3:i+7]), 16, 16)
+		if err != nil || low < 0xdc00 || low > 0xdfff {
+			return false
+		}
+		i += 6
+	}
+	return true
 }

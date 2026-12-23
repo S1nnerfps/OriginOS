@@ -233,6 +233,9 @@ func servicePipeIO(h proc.Handle) bool {
 	if e == pipe.WouldBlock {
 		r.io.token = info.Token
 		r.io.waiting = true
+		if wouldDeadlock(h) {
+			return finishIO(h, ^uint64(0)-1, status)
+		}
 		if request.write {
 			r.ioWriteBlocks++
 		} else {

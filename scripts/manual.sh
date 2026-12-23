@@ -25,7 +25,8 @@ cleanup() {
         kill "$provider" 2>/dev/null || true
         wait "$provider" 2>/dev/null || true
     fi
-    rm -f -- "$temp/online" "$temp/relay.sock" "$temp/qmp.sock" "$temp/screen.ppm" "$temp/ready" "$temp/ready.tmp" "$temp/services.log" "$temp/provider.log" "$temp/window.json" "$temp"/window-*.tmp "$temp/window.json.tick" "$temp/window.tick.tmp"
+    rm -f -- "$temp/online" "$temp/relay.sock" "$temp/qmp.sock" "$temp/screen.ppm" "$temp/ready" "$temp/ready.tmp" "$temp/services.log" "$temp/provider.log" "$temp/plan.json" "$temp/plan.tmp" "$temp/window.json" "$temp"/window-*.tmp "$temp/window.json.tick" "$temp/window.tick.tmp"
+    rm -f -- "$temp"/program-[1-8].json "$temp"/program-[1-8].tmp
     rmdir -- "$temp"
 }
 trap cleanup EXIT
@@ -83,6 +84,7 @@ if [[ "$mode" == offline || "$mode" == online ]]; then
     else
         printf 'Offline relay: local clock and fixed examples only. No API requests.\n'
     fi
+    export ORIGIN_PLAN_VIEW="$temp/plan.json"
     python3 -B scripts/manual_services.py "$temp" "$ORIGIN_QMP_SOCKET" >"$temp/services.log" 2>&1 &
     services=$!
     for _ in {1..100}; do

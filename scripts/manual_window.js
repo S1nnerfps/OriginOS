@@ -15,6 +15,122 @@ const normalCaption = caption.textContent;
 let tick;
 let receiptFrame;
 let clockRun;
+const vector = document.querySelector('#vector');
+let scene;
+
+function validVector(v) {
+  const color = value => typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value);
+  if (!color(v?.background) || !Array.isArray(v.shapes) || !v.shapes.length || v.shapes.length > 48) return false;
+  return v.shapes.every(s => {
+    if (!color(s?.color) || !Array.isArray(s.p) || s.p.length > 32 ||
+        !s.p.every((x,i) => Number.isInteger(x) && x >= 0 && x <= (i%2 ? 360 : 640)) ||
+        ('drag' in s && typeof s.drag !== 'boolean') ||
+        ('text' in s && s.kind !== 'text') ||
+        ('velocity' in s && (s.kind !== 'circle' || s.drag || !Array.isArray(s.velocity) ||
+          s.velocity.length !== 2 || !s.velocity.some(Boolean) ||
+          !s.velocity.every(x => Number.isInteger(x) && Math.abs(x) <= 400)))) return false;
+    const [x,y,w,h] = s.p;
+    switch (s.kind) {
+      case 'circle': return s.p.length === 3 && w > 0 && (!s.velocity || w < 180) &&
+        x >= w && y >= w && x+w <= 640 && y+w <= 360;
+      case 'rect': return s.p.length === 4 && w && h && x+w <= 640 && y+h <= 360;
+      case 'line': return s.p.length === 4 && (x !== w || y !== h);
+      case 'polygon': return s.p.length >= 6 && s.p.length%2 === 0;
+      case 'text': return s.p.length === 3 && w >= 10 && w <= 48 &&
+        typeof s.text === 'string' && s.text.trim() && [...s.text].length <= 40;
+      default: return false;
+    }
+  });
+}
+
+// All element and attribute names are renderer-owned. Never parse model markup.
+function showVector(v) {
+  const make = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
+  const svg = make('svg');
+  svg.setAttribute('viewBox', '0 0 640 360');
+  svg.style.backgroundColor = v.background;
+  const moving = [];
+  let paused = false, frame, last, elapsed = 0, dragging;
+  const point = e => new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const clamp = (n,lo,hi) => Math.max(lo,Math.min(hi,n));
+  for (const s of v.shapes) {
+    const node = make(s.kind);
+    const [x,y,a,b] = s.p;
+    const attrs = {
+      rect:{x,y,width:a,height:b}, circle:{cx:x,cy:y,r:a},
+      line:{x1:x,y1:y,x2:a,y2:b,stroke:s.color,'stroke-width':3},
+      polygon:{points:s.p.join(' ')}, text:{x,y,'font-size':a}
+    }[s.kind];
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+    node.setAttribute('fill',s.color);
+    if (s.kind === 'text') node.textContent = s.text;
+    if (s.velocity) {
+      // A stationary panel behind the whole ball is its local bounce area.
+      let box = [0,0,640,360];
+      for (const layer of v.shapes) {
+        if (layer === s) break;
+        const [left,top,w,h] = layer.p;
+        if (layer.kind === 'rect' && !layer.drag && w > 2*a && h > 2*a &&
+            left <= x-a && top <= y-a && left+w >= x+a && top+h >= y+a) box = layer.p;
+      }
+      moving.push({node,x,y,r:a,velocity:s.velocity,box});
+    }
+    svg.append(node);
+    if (!s.drag) continue;
+    node.dataset.drag = 'true';
+    let dx = 0, dy = 0;
+    node.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      node.setPointerCapture(e.pointerId);
+      const p = point(e);
+      dragging = {id:e.pointerId,x:p.x-dx,y:p.y-dy};
+    };
+    node.onpointermove = e => {
+      if (dragging?.id !== e.pointerId || !node.hasPointerCapture(e.pointerId)) return;
+      const p = point(e), box = node.getBBox();
+      dx = clamp(p.x-dragging.x,-box.x,640-box.x-box.width);
+      dy = clamp(p.y-dragging.y,-box.y,360-box.y-box.height);
+      node.setAttribute('transform','translate('+dx+' '+dy+')');
+    };
+    node.onlostpointercapture = () => { dragging = null; };
+  }
+  vector.replaceChildren(svg);
+  vector.hidden = false;
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = last = undefined;
+  }
+  function bounce(n,r,size) {
+    const span = size-2*r;
+    return r+span-Math.abs(((n-r)%(2*span)+2*span)%(2*span)-span);
+  }
+  function tick(now) {
+    elapsed += last === undefined ? 0 : Math.min(now-last,100)/1000;
+    last = now;
+    for (const {node,x,y,r,velocity:[vx,vy],box:[left,top,w,h]} of moving) {
+      node.setAttribute('cx',left+bounce(x-left+vx*elapsed,r,w));
+      node.setAttribute('cy',top+bounce(y-top+vy*elapsed,r,h));
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function resume() {
+    if (!paused && moving.length && frame === undefined) frame = requestAnimationFrame(tick);
+  }
+  scene = {stop,resume};
+  if (moving.length) {
+    const toggle = document.createElement('button');
+    toggle.textContent = '暂停';
+    toggle.onclick = () => {
+      paused = !paused;
+      toggle.textContent = paused ? '继续' : '暂停';
+      if (paused) stop(); else resume();
+    };
+    svg.onclick = e => { if (!e.target.hasAttribute('data-drag')) toggle.click(); };
+    buttons.append(toggle);
+    resume();
+  }
+  if (v.shapes.some(s => s.drag)) output.textContent = '按住可拖动的图形移动位置。';
+}
 
 function stopClock() {
   clearTimeout(tick);
@@ -110,7 +226,11 @@ function checkWindow(spec) {
   if (spec.revision < revision || (spec.revision === revision && draft.hidden)) {
     return '收到已失效的旧窗口。';
   }
-  if ('clock' in spec) {
+  if ('vector' in spec) {
+    if ('clock' in spec || !validVector(spec.vector) ||
+        !Array.isArray(spec.inputs) || spec.inputs.length ||
+        !Array.isArray(spec.actions) || spec.actions.length) return '矢量窗口描述无效。';
+  } else if ('clock' in spec) {
     if (spec.clock?.source !== 'browser-local' || spec.clock.face !== 'analog-digital' ||
         spec.clock.tick_ms !== 1000 || Object.keys(spec.clock).length !== 3 ||
         !Array.isArray(spec.inputs) || spec.inputs.length ||
@@ -132,6 +252,8 @@ function checkWindow(spec) {
 }
 
 function pauseWindow(reason) {
+  scene?.stop();
+  vector.inert = true;
   stopClock();
   if (!clock.hidden) caption.textContent = '已暂停 · 仅显示最后一次读数';
   buttons.inert = true;
@@ -144,20 +266,26 @@ function drawWindow(spec) {
   const reason = checkWindow(spec);
   if (reason) return pauseWindow(reason);
   // Only the title may change without a new revision.
-  const next = spec && JSON.stringify([spec.theme, spec.clock, spec.inputs, spec.actions]);
+  const next = spec && JSON.stringify([spec.theme, spec.clock, spec.vector, spec.inputs, spec.actions]);
   if (spec && spec.revision === revision && next !== layout) {
     return pauseWindow('同一版本的窗口内容发生冲突。');
   }
   warning.hidden = true;
   buttons.inert = false;
+  vector.inert = false;
   if (spec) {
     title.textContent = spec.title;
     if (revision === spec.revision) {
+      scene?.resume();
       if (spec.clock && !clockRun) showClock(spec.clock, revision);
       return;
     }
   } else if (draft.hidden) return;
   stopClock();
+  scene?.stop();
+  scene = undefined;
+  vector.replaceChildren();
+  vector.hidden = true;
   draft.hidden = !spec;
   clock.hidden = true;
   delete draft.dataset.clock;
@@ -168,6 +296,7 @@ function drawWindow(spec) {
   if (!spec) return;
   revision = spec.revision;
   draft.dataset.theme = spec.theme;
+  if (spec.vector) return showVector(spec.vector);
   if (spec.clock) {
     showClock(spec.clock, spec.revision);
     return;

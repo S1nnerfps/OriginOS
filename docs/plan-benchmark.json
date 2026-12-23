@@ -1,0 +1,380 @@
+{
+  "started": "2026-12-23T11:51:47.891836+00:00",
+  "passed": true,
+  "cases": [
+    [
+      "ls /demo",
+      "$h list the demo files"
+    ],
+    [
+      "cat /demo/design-note",
+      "$h FIND the desgin note"
+    ],
+    [
+      "cat /demo/release-note",
+      "$h find the latest release note and show its contents"
+    ]
+  ],
+  "chain": "$h 帮我看看演示目录，然后把里面的设计说明读出来",
+  "hashes": {
+    "kernel.elf": "47b6e6db09d0cf27dbd8ea0204b548d405866285a8df2152fa7d80e87f4484eb",
+    "rootfs-base.img": "bfb53d3865e19b5a9c6230ec578e8af20dfa2194cf4f4de57e0f28629da43514",
+    "plan_benchmark.py": "3a4489b318e1bb484755462cfe241c2bf77feecabb7126d9f9c3ebca9331f9a9"
+  },
+  "offline_ms": {
+    "shell": [
+      9.792672,
+      10.032368,
+      9.617004999999999,
+      9.565118,
+      9.624338,
+      10.222671,
+      10.419649,
+      9.881337,
+      10.668211,
+      10.319542,
+      9.668782,
+      10.879436,
+      9.976243,
+      10.633197,
+      10.189070000000001,
+      9.828819,
+      10.429096,
+      10.872263,
+      10.862162999999999,
+      11.200783999999999
+    ],
+    "exact": [
+      11.023073,
+      11.069738999999998,
+      11.181637,
+      10.725959,
+      10.79042,
+      12.279842,
+      11.465857,
+      11.807572,
+      12.262801,
+      12.037691,
+      11.788815,
+      12.190156,
+      11.987071,
+      11.420402,
+      12.055524,
+      11.949848,
+      11.749646,
+      11.899906000000001,
+      12.024898,
+      12.31676
+    ],
+    "local": [
+      14.111632,
+      13.880802,
+      14.296317,
+      14.603769,
+      13.960018999999999,
+      14.95309,
+      16.278928,
+      15.550372,
+      15.507872,
+      14.987785,
+      16.320796,
+      15.676657,
+      15.463971,
+      15.530635,
+      16.398309,
+      15.841132,
+      15.686065,
+      16.194241,
+      15.691861,
+      15.071003000000001
+    ],
+    "chain": [
+      20.391382,
+      20.679704,
+      21.198556,
+      21.279007,
+      21.786782,
+      22.001902,
+      21.589455,
+      21.794265,
+      21.791159,
+      21.83988,
+      21.073324,
+      20.093511,
+      19.86773,
+      20.611165,
+      19.536219,
+      20.365016,
+      20.776211,
+      20.60332,
+      20.675534,
+      20.122724
+    ]
+  },
+  "offline_summary": {
+    "shell": {
+      "n": 20,
+      "median_ms": 10.2058705,
+      "p95_ms": 10.879436,
+      "commands": 2,
+      "confirmations": 0
+    },
+    "exact": {
+      "n": 20,
+      "median_ms": 11.853739000000001,
+      "p95_ms": 12.279842,
+      "commands": 2,
+      "confirmations": 0
+    },
+    "local": {
+      "n": 20,
+      "median_ms": 15.519253500000001,
+      "p95_ms": 16.320796,
+      "commands": 2,
+      "confirmations": 2
+    },
+    "chain": {
+      "n": 20,
+      "median_ms": 20.727957500000002,
+      "p95_ms": 21.83988,
+      "commands": 1,
+      "confirmations": 1
+    }
+  },
+  "online_rows": [
+    {
+      "round": 1,
+      "mode": "shell",
+      "case": 0,
+      "ms": 12.763583,
+      "calls": 0,
+      "confirmations": 0,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    },
+    {
+      "round": 1,
+      "mode": "shell",
+      "case": 1,
+      "ms": 13.330819,
+      "calls": 0,
+      "confirmations": 0,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    },
+    {
+      "round": 1,
+      "mode": "shell",
+      "case": 2,
+      "ms": 7.310665,
+      "calls": 0,
+      "confirmations": 0,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    },
+    {
+      "round": 1,
+      "mode": "remote",
+      "case": 0,
+      "ms": 513.724124,
+      "calls": 1,
+      "confirmations": 1,
+      "provider_ms": 487,
+      "tokens": 874,
+      "correct": true
+    },
+    {
+      "round": 1,
+      "mode": "remote",
+      "case": 1,
+      "ms": 501.504765,
+      "calls": 1,
+      "confirmations": 1,
+      "provider_ms": 486,
+      "tokens": 884,
+      "correct": true
+    },
+    {
+      "round": 1,
+      "mode": "remote",
+      "case": 2,
+      "ms": 384.919743,
+      "calls": 1,
+      "confirmations": 1,
+      "provider_ms": 371,
+      "tokens": 887,
+      "correct": true
+    },
+    {
+      "round": 1,
+      "mode": "hybrid",
+      "case": 0,
+      "ms": 9.88306,
+      "calls": 0,
+      "confirmations": 1,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    },
+    {
+      "round": 1,
+      "mode": "hybrid",
+      "case": 1,
+      "ms": 7.233995,
+      "calls": 0,
+      "confirmations": 1,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    },
+    {
+      "round": 1,
+      "mode": "hybrid",
+      "case": 2,
+      "ms": 340.512328,
+      "calls": 1,
+      "confirmations": 1,
+      "provider_ms": 326,
+      "tokens": 887,
+      "correct": true
+    },
+    {
+      "round": 2,
+      "mode": "hybrid",
+      "case": 0,
+      "ms": 9.228051,
+      "calls": 0,
+      "confirmations": 1,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    },
+    {
+      "round": 2,
+      "mode": "hybrid",
+      "case": 1,
+      "ms": 6.352217,
+      "calls": 0,
+      "confirmations": 1,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    },
+    {
+      "round": 2,
+      "mode": "hybrid",
+      "case": 2,
+      "ms": 525.961399,
+      "calls": 1,
+      "confirmations": 1,
+      "provider_ms": 512,
+      "tokens": 887,
+      "correct": true
+    },
+    {
+      "round": 2,
+      "mode": "remote",
+      "case": 0,
+      "ms": 503.762421,
+      "calls": 1,
+      "confirmations": 1,
+      "provider_ms": 491,
+      "tokens": 874,
+      "correct": true
+    },
+    {
+      "round": 2,
+      "mode": "remote",
+      "case": 1,
+      "ms": 352.976095,
+      "calls": 1,
+      "confirmations": 1,
+      "provider_ms": 342,
+      "tokens": 884,
+      "correct": true
+    },
+    {
+      "round": 2,
+      "mode": "remote",
+      "case": 2,
+      "ms": 546.435271,
+      "calls": 1,
+      "confirmations": 1,
+      "provider_ms": 525,
+      "tokens": 887,
+      "correct": true
+    },
+    {
+      "round": 2,
+      "mode": "shell",
+      "case": 0,
+      "ms": 4.139527,
+      "calls": 0,
+      "confirmations": 0,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    },
+    {
+      "round": 2,
+      "mode": "shell",
+      "case": 1,
+      "ms": 13.356067,
+      "calls": 0,
+      "confirmations": 0,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    },
+    {
+      "round": 2,
+      "mode": "shell",
+      "case": 2,
+      "ms": 7.020602,
+      "calls": 0,
+      "confirmations": 0,
+      "provider_ms": null,
+      "tokens": 0,
+      "correct": true
+    }
+  ],
+  "online_summary": {
+    "shell": {
+      "round_ms": [
+        33.405067,
+        24.516196
+      ],
+      "mean_round_ms": 28.9606315,
+      "calls": 0,
+      "confirmations": 0,
+      "tokens": 0,
+      "correct": 6
+    },
+    "remote": {
+      "round_ms": [
+        1400.148632,
+        1403.173787
+      ],
+      "mean_round_ms": 1401.6612095,
+      "calls": 6,
+      "confirmations": 6,
+      "tokens": 5290,
+      "correct": 6
+    },
+    "hybrid": {
+      "round_ms": [
+        357.629383,
+        541.5416670000001
+      ],
+      "mean_round_ms": 449.5855250000001,
+      "calls": 2,
+      "confirmations": 6,
+      "tokens": 1774,
+      "correct": 6
+    }
+  },
+  "disk_unchanged": true
+}
