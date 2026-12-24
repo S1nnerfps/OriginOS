@@ -233,16 +233,21 @@ static int calculator_session(int is_light, const char *title) {
     }
 }
 
+#include "desktop.h"
+
 int program_main(long argc, char **argv) {
+    int desktop = argc == 3 && text_equal(argv[1], "desktop");
+    if (desktop && !valid_rows(argv[2])) return failure("desktop", "invalid plan snapshot");
     int calculator = (argc == 3 || argc == 4) && text_equal(argv[1], "calculator");
-    if (argc != 1 && (!calculator || (!text_equal(argv[2], "dark") && !text_equal(argv[2], "light"))))
+    if (!desktop && argc != 1 && (!calculator || (!text_equal(argv[2], "dark") && !text_equal(argv[2], "light"))))
         return failure("display", "usage: display [calculator dark|light [TITLE]]");
     const char *title = argc == 4 ? argv[3] : "Calculator";
     if (!valid_window_title(title)) return failure("display", "invalid calculator title");
     if (os_display(DISPLAY_QUERY, 0, 0, 0, 0, 0) != (WIDTH << 16 | HEIGHT))
         return failure("display", "480x320 display unavailable");
     if (os_display(DISPLAY_CLAIM, 0, 0, 0, 0, 0)) return failure("display", "focus unavailable");
-    int status = calculator ? calculator_session(text_equal(argv[2], "light"), title) : display_demo();
+    int status = desktop ? desktop_session(argv[2]) :
+                 calculator ? calculator_session(text_equal(argv[2], "light"), title) : display_demo();
     if (os_display(DISPLAY_RELEASE, 0, 0, 0, 0, 0) && !status)
         status = failure("display", "focus release failed");
     return status;

@@ -1,5 +1,26 @@
 # OriginOS 实验文档
 
+## 补充实验　文件名写错以后，哪些工作要重做？
+
+使用当前源码和[离线演示盘](docs/CONTEST.md)。下文的 v0.1.0 是早期实验版本，复现本节请用当前模板。
+
+我让 Huginn 列出 `/demo`，同时去读一个不存在的文件，等这两件事都做完再读发布说明。执行完第一组，`$s tasks` 显示 `started=2 finished=2`。两个进程都退出了，桌面却只显示完成了 1/3。对照 `$s plan` 就能找到原因。列目录成功，第二项在打开文件时失败，第三项根本没开始。
+
+![失败时的计划](docs/contest/desktop-failure.png)
+
+退出桌面，输入 `$s plan fix 2 /demo/design-note`，确认后再次查看记录。这次第二项读了 49 字节，第三项读了 29 字节，目录没有再列一遍。
+
+| 取样位置 | started | finished | 最近一次派发 |
+| --- | --- | --- | --- |
+| 第一次打开桌面之前 | 2 | 2 | 文件读取 |
+| 修正路径后，第二次打开桌面之前 | 3 | 3 | 桌面 |
+
+两次读文件为什么没多出两个进程？修正路径后，第一组只剩一次读取，第二组本来就只有一次读取。Huginn 顺序打开文件就能完成，增加的那一次派发来自中间打开的桌面。能从这里看出计划里的步骤和内核实际创建的进程如何对应。至于省了多少时间，单凭这两个计数看不出来。
+
+实现见[工作进程](programs/huginn_workers.h)、[内核派发](kernel/task.go)和[计划恢复](docs/TASK_PLAN.md)。[本轮验收](docs/contest/verification.json)与下面早期版本的计时数据分开记录。
+
+## 初版实验记录
+
 **实验版本**　[OriginOS v0.1.0 · 3eb84c8](https://github.com/S1nnerfps/OriginOS/tree/3eb84c85fa2a82d492b4f0bf5c1070afd5517c10)　｜　[教学实验](docs/LABS.md)　｜　[功能验收与性能数据](docs/experiments/README.md)　｜　[52 秒运行实录](https://github.com/S1nnerfps/OriginOS/releases/download/v0.1.0/OriginOS-demo.mp4)
 
 ## 0. 前言

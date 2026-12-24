@@ -19,7 +19,11 @@ static const struct intent intents[] = {
     {{STATUS, 0}, "system status",
      {"看看系统状态", "系统运行情况", "系统怎么样了", "show system status", "how is the system doing", "system health"}},
     {{TASK_STATS, 0}, "task stats",
-     {"看看任务统计", "任务运行情况", "任务状态", "show task stats", "task statistics", "task status"}}
+     {"看看任务统计", "任务运行情况", "任务状态", "show task stats", "task statistics", "task status"}},
+    {{SHOW_RESULT, 0}, "last operation result",
+     {"看看上次结果", "上次执行结果", "刚才执行成功了吗", "last operation result", "show last result", "previous result"}},
+    {{CAPABILITY_LIST, 0}, "list capabilities",
+     {"列出可用能力", "支持哪些操作", "有哪些可用命令", "list available capabilities", "what can you do", "available commands"}}
 };
 
 /* Random indexing. Each feature contributes eight signed coordinates. */
@@ -63,7 +67,24 @@ static int mentions(const char *s, const char *word) {
     return 0;
 }
 
-static const struct intent *predict_intent(const char *s, int hugr) {
+/* Only explicit lessons are retained. Menu commands and user prompts never
+   become new actions; a lesson can point only to a fixed intent above. */
+enum { LESSONS = 8, PHRASE_BYTES = 96, INITIAL_THRESHOLD = 700 };
+struct lesson {
+    char phrase[PHRASE_BYTES + 1];
+    const struct intent *target;
+    unsigned threshold;
+};
+static struct lesson lessons[LESSONS];
+static unsigned lesson_count;
+static const char *const labels[] = {"release", "design", "list", "status", "tasks", "result", "caps"};
+_Static_assert(sizeof(labels)/sizeof(labels[0]) == sizeof(intents)/sizeof(intents[0]), "missing intent label");
+
+static int hugr_intent(const struct intent *intent) {
+    return intent->request.action == READ_NOTE || intent->request.action == LIST_DEMO;
+}
+
+static int allowed_phrase(const char *s) {
     static const char *const excluded[] = {
         "不要", "不", "别", "取消", "删除", "关闭", "重启", "或者", "还是", "以及", "和", "然后",
         "never", "dont", "cancel", "delete", "restart", "shutdown", " and ", " or ", "not ", "no "
@@ -72,19 +93,76 @@ static const struct intent *predict_intent(const char *s, int hugr) {
         if (mentions(s, excluded[i])) return 0;
     if ((mentions(s, "设计") || mentions(s, "design")) &&
         (mentions(s, "发布") || mentions(s, "release"))) return 0;
+    return 1;
+}
+
+static long similarity(long q, const char *phrase) {
+    long e = encode_intent(phrase, example_vector);
+    long dot = 0;
+    for (unsigned k = 0; k < 1024; k++) dot += query_vector[k] * example_vector[k];
+    /* Squared cosine in thousandths, using RV64 integer arithmetic. */
+    if (!e || dot <= 0) return 0;
+    return 1000 * dot * dot / (q * e);
+}
+
+static int teach_intent(const char *label, const char *phrase) {
+    const struct intent *target = 0;
+    for (unsigned i = 0; i < sizeof(labels)/sizeof(labels[0]); i++)
+        if (text_equal(label, labels[i])) target = &intents[i];
+    if (!target || text_length(phrase) > PHRASE_BYTES || !allowed_phrase(phrase) ||
+        !encode_intent(phrase, query_vector)) return 0;
+    unsigned i = 0;
+    while (i < lesson_count && !text_equal_caseless(lessons[i].phrase, phrase)) i++;
+    if (i == LESSONS) return 0;
+    if (i == lesson_count) lesson_count++;
+    append_text(lessons[i].phrase, phrase);
+    lessons[i].target = target;
+    lessons[i].threshold = INITIAL_THRESHOLD;
+    return 1;
+}
+
+static void lesson_feedback(struct lesson *lesson, int approved) {
+    if (!lesson) return;
+    /* A cancellation may mean a change of mind. Require an exact phrase
+       until the next approval instead of silently relabelling it. */
+    if (!approved) lesson->threshold = 1000;
+    else if (lesson->threshold == 1000) lesson->threshold = INITIAL_THRESHOLD;
+    else if (lesson->threshold > 600) lesson->threshold -= 50;
+}
+
+static const struct intent *classify(const char *s, int hugr, struct lesson **source) {
+    if (source) *source = 0;
+    if (!allowed_phrase(s)) return 0;
     long q = encode_intent(s, query_vector);
     if (!q) return 0;
+    struct lesson *nearest = 0;
+    long high = 0, rival = 0;
+    for (unsigned i = 0; i < lesson_count; i++) {
+        struct lesson *item = &lessons[i];
+        if (text_equal_caseless(item->phrase, s)) {
+            if (hugr_intent(item->target) != hugr) return 0;
+            if (source) *source = item;
+            return item->target;
+        }
+        long score = similarity(q, item->phrase);
+        if (score > high) {
+            rival = high;
+            high = score;
+            nearest = item;
+        } else if (score > rival) rival = score;
+    }
+    if (high >= 600) {
+        if (nearest->threshold == 1000 || high < nearest->threshold ||
+            high - rival < 90 || hugr_intent(nearest->target) != hugr) return 0;
+        if (source) *source = nearest;
+        return nearest->target;
+    }
     const struct intent *winner = 0;
     long best = 0, second = 0;
     for (unsigned i = 0; i < sizeof(intents)/sizeof(intents[0]); i++) {
         long score = 0;
         for (unsigned j = 0; j < 6; j++) {
-            long e = encode_intent(intents[i].examples[j], example_vector);
-            long dot = 0;
-            for (unsigned k = 0; k < 1024; k++) dot += query_vector[k] * example_vector[k];
-            /* Squared cosine in thousandths, using RV64 integer arithmetic. */
-            if (!e || dot <= 0) continue;
-            long sim = 1000 * dot * dot / (q * e);
+            long sim = similarity(q, intents[i].examples[j]);
             if (sim > score) score = sim;
         }
         if (score > best) {
@@ -102,5 +180,9 @@ static const struct intent *predict_intent(const char *s, int hugr) {
                 !mentions(s, "rele") && !mentions(s, "relase")) return 0;
         } else if (!mentions(s, "设计") && !mentions(s, "desi") && !mentions(s, "desg")) return 0;
     }
-    return (a == READ_NOTE || a == LIST_DEMO) == hugr ? winner : 0;
+    return hugr_intent(winner) == hugr ? winner : 0;
+}
+
+static const struct intent *predict_intent(const char *s, int hugr) {
+    return classify(s, hugr, 0);
 }

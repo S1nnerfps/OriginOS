@@ -88,6 +88,7 @@ long os_seek(long fd, unsigned long position) {
 
 /* Actual process and info syscalls are exercised in QEMU. */
 long os_task_fork(unsigned long kind, unsigned long pages) { (void)kind; (void)pages; assert(0); return -1; }
+long os_dup2(long source, long target) { (void)source; (void)target; assert(0); return -1; }
 long os_pipe(int fds[2]) { (void)fds; assert(0); return -1; }
 long os_fork(void) { assert(0); return -1; }
 long os_wait(int *status) { (void)status; assert(0); return -1; }
@@ -208,7 +209,22 @@ static void test_local_chain(void) {
     check("$s plan", PLAN_TRACE, 0);
     check("$h plan list demo files then read /demo/x", LOCAL_CHAIN, "list demo files then read /demo/x");
     assert(!prepare_chain("list demo files then read /demo/../x"));
+    check("$s plan retry", PLAN_RETRY, 0);
+    check("$s plan fix 2 /demo/x", PLAN_RETRY, "2 /demo/x");
+    check("$s plan rollback", PLAN_ROLLBACK, 0);
+    check("$s plan retry extra", UNSUPPORTED, 0);
     assert(!prepare_chain("list demo files then shutdown"));
+    assert(!prepare_chain("list demo files & list demo files & list demo files"));
+    assert(prepare_chain("list demo files & read /demo/a then read /demo/b & read /demo/c"));
+    assert(steps[0].after == 0 && steps[1].after == 0 && steps[2].after == 2 && steps[3].after == 2);
+    assert(prepare_chain("read /demo/a，同时read /demo/b然后list demo files"));
+    assert(steps[0].after == 0 && steps[1].after == 0 && steps[2].after == 2);
+    struct operation_result partial = {.outcome = RESULT_PARTIAL, .stage = STAGE_LIMIT, .bytes = FILE_LIMIT};
+    struct worker w = {.status = read_status(partial)};
+    struct operation_result decoded = worker_result(&steps[0], w);
+    w.status = 0x2700ffff;
+    assert(worker_result(&steps[0], w).stage == STAGE_WAIT);
+    assert(decoded.bytes == FILE_LIMIT && decoded.stage == STAGE_LIMIT && decoded.outcome == RESULT_PARTIAL);
     assert(!prepare_chain("list demo files then read /demo/x then read /demo/y then read /demo/z then list demo files"));
     assert(!prepare_chain("list demo files then read /demo/x then"));
     assert(!prepare_chain("list demo files"));
@@ -232,13 +248,64 @@ static void test_local_chain(void) {
     execute_chain("read /demo/release-note then list demo files");
     assert(steps[0].result.outcome == RESULT_PARTIAL && steps[0].result.stage == STAGE_LIMIT);
     assert(steps[1].state == SKIPPED && next_pages == 1 && opens == 1 && closes == 1);
+    char snapshot[13];
+    desktop_snapshot(snapshot);
+    assert(!strcmp(snapshot, "RF0LS1"));
+    recover_chain("1 /demo/../x");
+    recover_chain("2 /demo/file");
+    assert(!can_rollback && opens == 1);
+    input = "no\n";
+    recover_chain("1 /demo/x");
+    assert(!can_rollback && next_pages == 1 && !strcmp(steps[0].path, RELEASE_NOTE));
+    input = "yes\n";
+    recover_chain(0);
+    assert(can_rollback && opens == 2 && steps[1].state == SKIPPED);
+    input = "no\n";
+    rollback_chain();
+    assert(can_rollback);
+    input = "yes\n";
+    rollback_chain();
+    assert(!can_rollback && last_result.outcome == RESULT_PARTIAL && next_pages == 1);
     opens = closes = size = offset = 0;
     last_result = (struct operation_result){0};
     next_pages = model_enabled = step_count = 0;
     clear_output();
 }
 
+static void test_lessons(void) {
+    assert(predict_intent("看看上次结果吧", 0) == &intents[5]);
+    assert(predict_intent("支持哪些操作呢", 0) == &intents[6]);
+    assert(!teach_intent("shell", "my personal tool"));
+    assert(!teach_intent("design", "不要读文件"));
+    assert(!teach_intent("tasks", "restart system"));
+    assert(!teach_intent("list", "/demo/abc"));
+    assert(!teach_intent("status", "ab"));
+    assert(teach_intent("release", "my little handbook"));
+    assert(teach_intent("design", "MY little handbook") && lesson_count == 1);
+    struct lesson *source;
+    assert(classify("my little handbok", 1, &source) == &intents[1] && source);
+    assert(!predict_intent("my little handbook", 0));
+    lesson_feedback(source, 0);
+    assert(!predict_intent("my little handbok", 1));
+    assert(classify("my little handbook", 1, &source) == &intents[1]);
+    for (unsigned i = 0; i < 8; i++) lesson_feedback(source, 1);
+    assert(source->threshold == 600);
+    assert(teach_intent("list", "my little handbooks"));
+    assert(!predict_intent("my little handbook?", 1));
+    for (char c = 'a'; c <= 'f'; c++) {
+        char word[] = "my shortcut a";
+        word[12] = c;
+        assert(teach_intent("caps", word));
+    }
+    assert(lesson_count == LESSONS && !teach_intent("caps", "additional sample"));
+    assert(teach_intent("list", "my little handbook"));
+    dispatch((struct request){MODEL_CLEAR, 0});
+    assert(!lesson_count && !predict_intent("my little handbook", 1));
+    clear_output();
+}
+
 int main(void) {
+    test_lessons();
     test_local_chain();
     test_model_consent();
     assert(predict_intent("帮我看看发布说明", 1) == &intents[0]);
@@ -282,6 +349,7 @@ int main(void) {
     check("$s shutdown", SHUTDOWN, 0);
     check("$s shutdown now", UNSUPPORTED, 0);
     check("$s display", DISPLAY_SESSION, 0);
+    check("$s desktop", DESKTOP, 0);
     check("$s result", SHOW_RESULT, 0);
     check("$s result save", SAVE_RESULT, 0);
     check("$s result saved", LOAD_RESULT, 0);

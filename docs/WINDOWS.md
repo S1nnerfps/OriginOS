@@ -1,5 +1,51 @@
 # 预测态接管图形化窗口生成
 
+## P029　直接在客户机里打开桌面
+
+在 PowerShell 下运行 `.\scripts\manual.ps1 -OfflineProxy`。打开终端打印的 OriginOS display 地址，找到 480 × 320 的 QEMU 画面。页面顶部另有 P024 的任务视图。键盘输入留在运行 QEMU 的终端里。
+
+```text
+$h plan list demo files & read /demo/missing then read /demo/release-note
+yes
+$s desktop
+```
+
+第一次进入桌面，左窗里能看到一项完成、一项失败、一项跳过。按 Tab 把计算器放在最上层，输入 `6*7=` 得到 42。按两次左方向键，让它盖住计划窗口的一角。再按 Tab，计划窗口会盖回去。移动和切换窗口都不会清空计算结果。
+
+按 Q 退出，在终端修正刚才的路径后再进桌面。
+
+```text
+$s plan fix 2 /demo/design-note
+yes
+$s desktop
+```
+
+此时左窗显示 3/3。也可以用 `.\scripts\manual.ps1 -LocalOnly -Vnc` 启动无代理体验盘，使用 VNC 客户端连接 `127.0.0.1:5907`，仍从原终端输入。没有 RAMFB 时会提示 `Guest display is unavailable`。旧的 `$s display` 和 `$s open draft` 保持各自的用途。
+
+| 按键 | 作用 |
+| --- | --- |
+| Tab | 切换焦点并置顶，隐藏的窗口会重新显示 |
+| 方向键或 WASD | 每次移动当前窗口 16 像素，到工作区边界停止 |
+| M | 隐藏当前窗口并切换到另一窗口 |
+| R | 恢复初始窗口位置和可见性，保留主题和计算结果 |
+| T | 切换深浅主题 |
+| 数字、`+ - * /`、等号或回车、C | 仅计算器有焦点时响应，C 清零 |
+| Q | 释放显示权并返回 Huginn |
+
+### 哪一部分在客户机里运行
+
+[Huginn](../programs/huginn_plan.h) 把最多四步的计划编码成每步三个字符，经 exec 传给 /bin/display。每步只有操作类型、结果和前置步骤数。`AFTER 2` 表示前两步都成功后才可执行。计划窗口不接收文件路径、原始提示词或文件正文。没有记录时显示 NO PLAN YET。
+
+[桌面程序](../programs/desktop.h) 在一个 U-mode 进程内维护两个窗口，先画背景窗口，再画焦点窗口。普通计算只重绘数值区。字体、布局、焦点和按键处理都在客户机里。[内核](../kernel/display.go) 沿用现有的 RAMFB 显示权、矩形边界和单次像素量检查。浏览器可以转显像素，不参与这两个窗口的绘制或计算。
+
+Huginn 在桌面运行期间等待子进程退出，所以左窗是打开时的快照。退出后再打开才能看到新计划，计算器和布局也会重新初始化。当前只有两种内置窗口、英文点阵字体和终端键盘输入。宿主上的 SVG、HTML 和生成程序仍用原来的显示路径。
+
+### 复查
+
+在 WSL 中执行 `source scripts/env.sh` 和 `python3 scripts/desktop_probe.py`。探针使用临时盘，先检查无显示设备时的提示，再启用 RAMFB，仅用 QMP 抓取客户机画面，不启动代理或浏览器。检查 14 帧，包括失败和修正后的计划、方向键、前后层次、隐藏恢复、四步上限和退出清屏。恢复原布局后对比整帧像素，另检查非法参数和资源回收。
+
+报告见 `build/desktop-probe.json`、`build/desktop-probe.serial.log`，截图见 `build/desktop-result.png`、`build/desktop-failure.png` 和 `build/desktop-light.png`。
+
 ## P018 把图形描述交给显示端
 
 在线启动 `.\scripts\manual.ps1`，打开终端打印的 OriginOS display 地址，依次在 Huginn 里试这三句。

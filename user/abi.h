@@ -30,6 +30,8 @@
 #define TASK_LIST 1
 #define TASK_SHELL 2
 #define TASK_DISPLAY 3
+#define TASK_READ 4
+#define INFO_PLAN_WIDTH 4
 
 #define RELAY_AVAILABLE 0
 #define RELAY_READ 1

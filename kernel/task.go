@@ -8,7 +8,7 @@ import "originos/internal/proc"
 // correspond to TASK_LIST, TASK_SHELL and TASK_DISPLAY in user/abi.h.
 type taskAccounting struct {
 	started, finished, denied, boosts, execFailed uint64
-	peak                                          [4]int
+	peak                                          [5]int
 	lastKind                                      uint8
 	limit, estimate                               int
 }

@@ -6,6 +6,12 @@ OriginOS 是以 Go/TinyGo 编写的 RV64 单核内核，运行于 QEMU virt。�
 
 已归档的数据可以直接复算。在仓库根目录执行 `python docs/experiments/check.py`，仅需 Python 标准库。复算使用随仓库保存的样本，重新启动 QEMU 采样的步骤见[实验记录](docs/experiments/README.md)。
 
+## 离线复现一次任务失败和恢复
+
+配置好[工具链](#构建运行和验收)后，在 PowerShell 运行 `.\origin.ps1 demo`。按[三分钟复现步骤](docs/CONTEST.md#三分钟复现)故意读错一个文件，再改正路径。在原生桌面上可以看到三项任务从只完成一项到全部完成。演示使用一次性磁盘，无需 API 密钥。
+
+关机后运行 `.\origin.ps1 contest` 可重新执行 12 组检查。[归档报告](docs/contest/verification.json)附内核、系统模板和桌面截图的校验值。上面的 52 秒视频和计时记录保留的是早期版本。
+
 ## 从一只时钟开始
 
 ![Huginn 发布时钟和浏览器中的实时表盘](docs/figures/clock.png)

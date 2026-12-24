@@ -4,10 +4,10 @@
 #include "huginn_result.h"
 
 enum action {
-    EMPTY, LOCAL_CHAIN, PLAN_TRACE, PIPE_TEST, TASK_STATS, TASK_BUDGET, HELP, EXIT, READ_NOTE, LIST_DEMO, STATUS, DEBUG_SHELL,
-    MODEL, MODEL_QUERY, CLOUD, PROXY_HUGR, AMBIGUOUS, NEED_PATH, BAD_PREFIX, UNSUPPORTED,
+    EMPTY, WORKERS, LOCAL_CHAIN, PLAN_TRACE, PLAN_RETRY, PLAN_ROLLBACK, PIPE_TEST, TASK_STATS, TASK_BUDGET, HELP, EXIT, READ_NOTE, LIST_DEMO, STATUS, DEBUG_SHELL,
+    MODEL, MODEL_TEACH, MODEL_LESSONS, MODEL_CLEAR, MODEL_QUERY, CLOUD, PROXY_HUGR, AMBIGUOUS, NEED_PATH, BAD_PREFIX, UNSUPPORTED,
     MEMORY_LIST, MEMORY_PAUSE, MEMORY_RESUME, MEMORY_SAVE, MEMORY_FORGET, CAPABILITY_LIST, SHUTDOWN,
-    SHOW_RESULT, SAVE_RESULT, LOAD_RESULT, DISPLAY_SESSION, OPEN_DRAFT, AMBIGUOUS_POWER,
+    SHOW_RESULT, SAVE_RESULT, LOAD_RESULT, DISPLAY_SESSION, DESKTOP, OPEN_DRAFT, AMBIGUOUS_POWER,
     RENAME_DRAFT, DRAFT_TARGET_NEEDED, DRAFT_NAME_NEEDED, DRAFT_WRONG_MODE
 };
 struct request {
@@ -49,6 +49,7 @@ static const struct capability capabilities[] = {
     {SHOW_RESULT, "result.last", "seid", NO_ARGUMENT, "read-only", 0, 0},
     {SAVE_RESULT, "result.save", "seid", NO_ARGUMENT, "persist", 0, 0},
     {LOAD_RESULT, "result.saved", "seid", NO_ARGUMENT, "read-only", 0, 0},
+    {DESKTOP, "display.desktop", "seid", NO_ARGUMENT, "interactive", 0, 0},
     {DISPLAY_SESSION, "display.session", "seid", NO_ARGUMENT, "interactive", 0, 0},
     {OPEN_DRAFT, "window.open-draft", "seid", NO_ARGUMENT, "interactive", 0, 0},
     {RENAME_DRAFT, "window.rename-draft", "seid", TITLE_ARGUMENT, "session-state", 0, 0},
@@ -422,10 +423,21 @@ static struct request parse(char *text) {
         return (struct request){CLOUD, body};
     }
     if (text_equal(text, "$s") || text_equal(text, "$seid")) {
+        if (text_equal(body, "workers 1") || text_equal(body, "workers auto"))
+            return (struct request){WORKERS, body + 8};
+        if (text_equal(body, "desktop")) return (struct request){DESKTOP, 0};
         if (text_equal(body, "plan")) return (struct request){PLAN_TRACE, 0};
+        if (text_equal(body, "plan retry")) return (struct request){PLAN_RETRY, 0};
+        if (starts_with(body, "plan fix ")) return (struct request){PLAN_RETRY, body + 9};
+        if (text_equal(body, "plan rollback")) return (struct request){PLAN_ROLLBACK, 0};
+        if (starts_with(body, "plan ")) return (struct request){UNSUPPORTED, 0};
+        if (text_equal(body, "model clear")) return (struct request){MODEL_CLEAR, 0};
+        if (text_equal(body, "model lessons")) return (struct request){MODEL_LESSONS, 0};
+        if (starts_with(body, "model teach ")) return (struct request){MODEL_TEACH, body + 12};
         if (text_equal(body, "model")) return (struct request){MODEL, 0};
         if (text_equal(body, "model on") || text_equal(body, "model off"))
             return (struct request){MODEL, body + 6};
+        if (starts_with(body, "model ")) return (struct request){UNSUPPORTED, 0};
         if (text_equal(body, "pipe test")) return (struct request){PIPE_TEST, 0};
         if (text_equal(body, "tasks")) return (struct request){TASK_STATS, 0};
         if (starts_with(body, "budget ")) return (struct request){TASK_BUDGET, body + 7};
@@ -642,12 +654,17 @@ static void run_program(enum result_operation operation, const char *path, const
 static void help(void) {
     print_fd(1, "$h/$hugr show the release note | read /demo/PATH | list demo files\n"
                 "$s/$seid status | debug shell | capabilities | display | open draft\n"
+                "$s desktop (RAMFB plan and calculator windows)\n"
                 "$s also understands phrases such as power off or show system status.\n"
                 "$s open it | rename it to \"TITLE\" (refers to the current window draft)\n"
                 "$s exit | $s shutdown (confirm power-off); $s restart session (restart Huginn)\n"
                 "$s memory [pause|resume] | remember SCOPE FIELD VALUE | forget SCOPE FIELD\n"
                 "$s pipe test (local dependency checks)\n"
                 "$h plan list demo files then read /demo/design-note | $s plan (last trace)\n"
+                "$h plan read /demo/A & read /demo/B then list demo files | $s workers 1|auto\n"
+                "$s plan retry | plan fix N /demo/PATH | plan rollback (last recovery only)\n"
+                "$s model teach LABEL PHRASE | model lessons | model clear\n"
+                "Labels: $h release/design/list; $s status/tasks/result/caps\n"
                 "$s model [on|off] (session local intent suggestions)\n"
                 "$s tasks | budget 1..64 | budget auto (next guest launch only)\n"
                 "$s result [save|saved]\n"
@@ -765,6 +782,8 @@ static int pipe_test(void) {
     return wait_cycle(0) && wait_cycle(1);
 }
 
+static void open_desktop(void);
+
 static void run_capability(const struct capability *cap, const char *argument) {
     if (cap->confirmation_preview && !confirm_local_operation(cap->confirmation_preview)) return;
     switch (cap->action) {
@@ -776,7 +795,7 @@ static void run_capability(const struct capability *cap, const char *argument) {
         break;
     case TASK_STATS:
         if (os_info(3) < 0) failure("huginn", "task stats unavailable");
-        print_fd(1, "1=list 2=shell 3=display; next page limit: ");
+        print_fd(1, "1=list 2=shell 3=display 4=read; next page limit: ");
         if (next_pages) print_number(1, next_pages);
         else print_fd(1, "auto");
         print_fd(1, "\n");
@@ -786,6 +805,7 @@ static void run_capability(const struct capability *cap, const char *argument) {
         if (os_info(0) < 0 || os_info(2) < 0) failure("huginn", "info failed");
         break;
     case DEBUG_SHELL: run_program(RESULT_SHELL, "/bin/sh", (const char *[]){"sh", 0}); break;
+    case DESKTOP: open_desktop(); break;
     case DISPLAY_SESSION:
     case OPEN_DRAFT:
         if (cap->action == OPEN_DRAFT && pending_draft == NO_DRAFT)
@@ -1016,8 +1036,42 @@ static void proxy_request(int hugr, const char *prompt) {
 #include "huginn_plan.h"
 
 static void dispatch(struct request request) {
+    if (request.action == WORKERS) {
+        serial_only = text_equal(request.path, "1");
+        print_fd(1, serial_only ? "Plan workers: 1\n" : "Plan workers: auto\n");
+        return;
+    }
     if (request.action == LOCAL_CHAIN) { execute_chain(request.path); return; }
+    if (request.action == PLAN_RETRY) { recover_chain(request.path); return; }
+    if (request.action == PLAN_ROLLBACK) { rollback_chain(); return; }
     if (request.action == PLAN_TRACE) { show_chain(); return; }
+    if (request.action == MODEL_CLEAR) {
+        for (unsigned i = 0; i < lesson_count; i++) lessons[i] = (struct lesson){0};
+        lesson_count = 0;
+        print_fd(1, "Session lessons cleared.\n");
+        return;
+    }
+    if (request.action == MODEL_LESSONS) {
+        if (!lesson_count) print_fd(1, "No session lessons.\n");
+        for (unsigned i = 0; i < lesson_count; i++) {
+            const struct lesson *item = &lessons[i];
+            print_fd(1, hugr_intent(item->target) ? "$h " : "$s ");
+            print_fd(1, item->phrase);
+            print_fd(1, " -> "); print_fd(1, item->target->preview);
+            print_fd(1, " threshold="); print_number(1, item->threshold);
+            print_fd(1, "\n");
+        }
+        return;
+    }
+    if (request.action == MODEL_TEACH) {
+        char *label = editable;
+        append_text(label, request.path);
+        char *phrase = split_word(label);
+        if (!model_enabled) print_fd(2, "Enable with $s model on first.\n");
+        else if (teach_intent(label, phrase)) print_fd(1, "Session lesson saved. Check $s model lessons.\n");
+        else print_fd(2, "Lesson rejected. Check label, phrase or 8-lesson limit.\n");
+        return;
+    }
     if (request.action == MODEL) {
         if (request.path) model_enabled = text_equal(request.path, "on");
         print_fd(1, model_enabled ? "Local model on" : "Local model off");
@@ -1029,14 +1083,18 @@ static void dispatch(struct request request) {
     }
     if (model_enabled && (request.action == MODEL_QUERY || request.action == PROXY_HUGR)) {
         int hugr = request.action == PROXY_HUGR;
-        const struct intent *match = predict_intent(request.path, hugr);
+        struct lesson *source;
+        const struct intent *match = classify(request.path, hugr, &source);
         if (match) {
+            if (source) print_fd(1, "Matched session lesson.\n");
             print_fd(1, "Local suggestion. No network request.\n");
             /* Confirmation reuses line. Only the constant request survives. */
             if (!confirm_local_operation(match->preview)) {
+                lesson_feedback(source, 0);
                 model_cancelled++;
                 return;
             }
+            lesson_feedback(source, 1);
             model_accepted++;
             request = match->request;
         } else {

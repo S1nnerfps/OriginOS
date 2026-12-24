@@ -2,6 +2,17 @@ package proc
 
 import "testing"
 
+func TestPlanWidth(t *testing.T) {
+	if PlanWidth(264, 3, 3, 8) != 2 {
+		t.Fatal("pair at capacity boundary")
+	}
+	for _, c := range [][4]int{{263, 3, 3, 8}, {264, 2, 3, 8}, {264, 3, 2, 8}, {264, 3, 3, 7}} {
+		if PlanWidth(c[0], c[1], c[2], c[3]) != 1 {
+			t.Fatalf("expected serial execution for %v", c)
+		}
+	}
+}
+
 func TestHintFairness(t *testing.T) {
 	var tab Table
 	a, b, c := create(t, &tab, 0), create(t, &tab, 1), create(t, &tab, 2)

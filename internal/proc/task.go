@@ -1,5 +1,16 @@
 package proc
 
+// PlanWidth is an advisory upper bound, not a reservation. The coordinator
+// keeps one gate pipe, each worker needs a result pipe and one file object.
+// Charge both images at the hard cap, even before any history is available.
+// A single step uses the original inline or task-fork path without pipes.
+func PlanWidth(freePages, slots, pipes, objects int) int {
+	if slots > 2 && freePages >= 2*2*64+8 && pipes >= 3 && objects >= 8 {
+		return 2
+	}
+	return 1
+}
+
 // PickWithHint consumes a single dispatch hint. A boosted turn never advances
 // the ordinary cursor. At least one regular pick separates any two boosts.
 func (t *Table) PickWithHint(h Handle) (Handle, bool, Error) {

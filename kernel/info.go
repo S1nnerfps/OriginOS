@@ -2,7 +2,11 @@
 
 package main
 
-import "originos/internal/proc"
+import (
+	"originos/internal/file"
+	"originos/internal/pipe"
+	"originos/internal/proc"
+)
 
 func systemInfo(kind uint64) uint64 {
 	switch kind {
@@ -30,6 +34,9 @@ func systemInfo(kind uint64) uint64 {
 	case 3:
 		printTaskStats()
 		printDependencies()
+	case 4:
+		return uint64(proc.PlanWidth(int(pages.Stats().Free), int(processTable.Stats().Free),
+			pipe.MaxPipes-int(kernelPipes.Stats().Pipes), file.MaxObjects-int(openFiles.Stats().Objects)))
 	default:
 		return ^uint64(0)
 	}

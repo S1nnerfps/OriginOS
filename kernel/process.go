@@ -388,7 +388,7 @@ func handleProcessTrap(f *[36]uint64) uintptr {
 			f[10] = relayCall(r, f[10], f[11], f[12])
 			return 0
 		case 25:
-			if r.relayRole != relayHuginn || f[10] < 1 || f[10] > 3 || f[11] > 64 {
+			if r.relayRole != relayHuginn || f[10] < 1 || f[10] > 4 || f[11] > 64 {
 				f[10] = ^uint64(0)
 				return 0
 			}
