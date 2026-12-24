@@ -1,5 +1,7 @@
 # OriginOS 当前实现状态
 
+提交前请按[手动归档步骤](CONTEST.md#提交后如何核对归档)下载并核对比赛包。推送 GitLab 与希冀归档是两个步骤。正式参赛视频使用[新版文字旁白](VIDEO.md)与配乐，时长 2 分 20 秒。本地成片为 `build/prediction/OriginOS.mp4`，同目录有独立字幕 `OriginOS.srt`。此前的 3 分 50 秒版、字幕版与 60 秒短片均保留。百度网盘分享链接与提取码已写入 README、实验文档及视频文字稿。
+
 更新于 2026-12-24。QEMU virt/RV64 单 hart 的 B0–B4 内核基线已完成。Huginn MVP 复用同一内核和用户 ABI，作为当前模板的默认交互入口。
 
 P026–P030 已在本地完成。当前模板支持会话内学习、双工作进程、计划修复和单级回滚、RAMFB 双窗口。[竞赛复现](CONTEST.md)提供一次性演示盘和验收入口。PowerShell `.\origin.ps1 contest` 通过 12/12 组检查，含 14 帧桌面检查。另用 `bash scripts/contest.sh demo 0` 复查错误路径、恢复、计算器、管道及关机，持久盘哈希未变。未调用在线服务或核验浏览器自动打开。

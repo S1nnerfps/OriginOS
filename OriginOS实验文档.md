@@ -1,5 +1,22 @@
 # OriginOS 实验文档
 
+**[观看正式参赛视频 · OriginOS.mp4](https://pan.baidu.com/s/10xsYgknxfT4ZCZav_wr72g?pwd=1111)**　百度网盘 · 提取码 `1111`
+
+## 从一句请求看预测态的分工
+
+假如我要列出目录，再读两份文件，为什么还需要我自己决定开几个进程、什么时候等、哪一步出错以后可以继续？OriginOS 想把这部分工作交给系统。这里的“预测态”指参与任务安排的一层软件。Huginn 在用户态给出执行计划，内核保留对进程和内存的控制权。
+
+举例来说，同组有两件事可以一起做，Huginn 会先通过 `INFO_PLAN_WIDTH` 查询内核建议的并发数。内核检查空闲页、进程槽、管道和打开文件对象。资源紧张时可以逐项做。即便查询时资源够用，真正创建子进程时也要再检查一次，因为查询本身没有预留资源。
+
+| 实验中要追的问题 | 设计和代码 |
+| --- | --- |
+| 用户打错了文件名，系统凭什么判断要读什么？ | [本地意图识别和拒识条件](docs/LOCAL_SEMANTICS.md) · [语义解析](programs/huginn_semantic.h) |
+| 哪两步可以同时开始，失败后保留哪一步？ | [计划和恢复规则](docs/TASK_PLAN.md) · [计划执行](programs/huginn_plan.h) · [工作进程](programs/huginn_workers.h) |
+| 进程能否启动，管道什么时候会互相等？ | [容量判断](internal/proc/task.go) · [派发检查](kernel/task.go) · [阻塞依赖](kernel/dependencies.go) |
+| 桌面上显示的结果从哪里来？ | [窗口设计](docs/WINDOWS.md) · [用户态桌面](programs/desktop.h) · [内核显示接口](kernel/display.go) |
+
+当前版本的[运行步骤和验收记录](docs/CONTEST.md)可以离线复现。下面先看一次失败，再回到初版实验的设计思路和测量过程。
+
 ## 补充实验　文件名写错以后，哪些工作要重做？
 
 使用当前源码和[离线演示盘](docs/CONTEST.md)。下文的 v0.1.0 是早期实验版本，复现本节请用当前模板。
